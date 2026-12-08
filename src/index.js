@@ -5,9 +5,10 @@ import AdminDashboard from './AdminDashboard';
 import AgencyRegister from './AgencyRegister';
 import AgencyLogin from './AgencyLogin';
 import AgencyDashboard from './AgencyDashboard';
-import DBSForm from './DBSForm';
 import LandingPage from './LandingPage';
 import Demo from './Demo';
+import DBSForm from './DBSForm';
+import ReferenceForm from './ReferenceForm';
 import { auth, db } from './firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -220,10 +221,16 @@ function Router() {
     );
   }
 
-  // DBS application form — public, no login needed
+  // DBS form — public, no login needed
   if (path.startsWith('/dbs/')) {
     const dbsSlug = path.replace('/dbs/', '');
     return <DBSForm agencySlug={dbsSlug} />;
+  }
+
+  // Reference form — public, no login needed
+  if (path.startsWith('/reference/')) {
+    const refToken = path.replace('/reference/', '');
+    return <ReferenceForm token={refToken} />;
   }
 
   // Demo page

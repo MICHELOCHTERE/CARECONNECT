@@ -220,7 +220,7 @@ function CarerReferenceRow({ carerName, refs, onViewRef, onResend, onEditEmail }
 // ─── Empty referee form ───────────────────────────────────────────────
 const emptyRef = () => ({ name: "", email: "", org: "" });
 
-// Defined OUTSIDE the parent component so React never remounts it on re-render
+// Defined OUTSIDE the component — prevents cursor-losing-focus bug on each keystroke
 function RefInput({ label, value, onChange, type = "text", placeholder }) {
   return (
     <div style={{ marginBottom: 12 }}>
