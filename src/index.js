@@ -13,7 +13,7 @@ import { auth, db } from './firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import './index.css';
-import { AuthShell, fs, QK } from './qkTheme';
+import { AuthShell, fs, QK, PasswordInput } from './qkTheme';
 
 const ADMIN_PASSWORD = 'Quikcare123';
 
@@ -197,16 +197,22 @@ function Router() {
     const agency = params.get('agency');
     if (user) { go(agency ? `/apply/${agency}` : '/'); return null; }
     return (
-      <div style={s.wrap}>
-        <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-        <div style={s.box}>
-          <button onClick={() => agency ? go(`/apply/${agency}`) : go('/')} style={{ background: 'none', border: 'none', color: '#6C3FC5', fontSize: 14, cursor: 'pointer', padding: '0 0 16px 0' }}>← Back</button>
-          <div style={{ ...s.icon }}>👤</div>
-          <div style={s.title}>Create Account</div>
-          <div style={s.sub}>Register to start your application</div>
+      <AuthShell
+        headline={<>Start your<br /><span style={{ color: QK.lime }}>application.</span></>}
+        sub="Create a free account so you can save your progress and come back anytime."
+        points={[
+            { icon: "📝", text: "Simple step-by-step form" },
+            { icon: "💾", text: "Auto-saves as you go" },
+            { icon: "📱", text: "Works on any phone" },
+          ]}
+      >
+        <button onClick={() => agency ? go(`/apply/${agency}`) : go('/')} style={fs.back}>← Back</button>
+        <div className="qk-in">
+          <h2 style={fs.title}>Create account</h2>
+          <div style={fs.sub}>Register to start your application.</div>
           <CarerRegisterForm agencySlug={agency} onAuth={(u) => { setUser(u); go(agency ? `/apply/${agency}` : '/'); }} />
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
@@ -216,16 +222,22 @@ function Router() {
     const loginAgency = loginParams.get('agency');
     if (user) { go(loginAgency ? `/apply/${loginAgency}` : '/'); return null; }
     return (
-      <div style={s.wrap}>
-        <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-        <div style={s.box}>
-          <button onClick={() => loginAgency ? go(`/apply/${loginAgency}`) : go('/')} style={{ background: 'none', border: 'none', color: '#6C3FC5', fontSize: 14, cursor: 'pointer', padding: '0 0 16px 0' }}>← Back</button>
-          <div style={s.icon}>🔑</div>
-          <div style={s.title}>Welcome back</div>
-          <div style={s.sub}>Log in to continue your application</div>
+      <AuthShell
+        headline={<>Welcome<br /><span style={{ color: QK.lime }}>back.</span></>}
+        sub="Log in to pick up your application right where you left off."
+        points={[
+            { icon: "📝", text: "Simple step-by-step form" },
+            { icon: "💾", text: "Auto-saves as you go" },
+            { icon: "📱", text: "Works on any phone" },
+          ]}
+      >
+        <button onClick={() => loginAgency ? go(`/apply/${loginAgency}`) : go('/')} style={fs.back}>← Back</button>
+        <div className="qk-in">
+          <h2 style={fs.title}>Welcome back</h2>
+          <div style={fs.sub}>Log in to continue your application.</div>
           <CarerLoginForm agencySlug={loginAgency} onAuth={(u) => { setUser(u); go(loginAgency ? `/apply/${loginAgency}` : '/'); }} />
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
@@ -258,26 +270,38 @@ function CarerRegisterForm({ onAuth, agencySlug }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [errKey, setErrKey] = useState(0);
   const [loading, setLoading] = useState(false);
+  const fail = (m) => { setError(m); setErrKey(k => k + 1); };
   const handleSubmit = async () => {
-    if (!email || !password) return setError('Please fill in all fields.');
-    setLoading(true);
+    if (!email || !password) return fail('Please fill in all fields.');
+    if (password.length < 6) return fail('Password must be at least 6 characters.');
+    setLoading(true); setError('');
     try {
       const { createUserWithEmailAndPassword } = await import('firebase/auth');
       const result = await createUserWithEmailAndPassword(auth, email, password);
       onAuth(result.user);
     } catch (err) {
-      setError(err.code === 'auth/email-already-in-use' ? 'Account already exists. Please log in.' : 'Registration failed.');
+      fail(err.code === 'auth/email-already-in-use' ? 'Account already exists. Please log in.' : 'Registration failed.');
     }
     setLoading(false);
   };
   return (
     <>
-      {error && <div style={{ color: '#cc0000', fontSize: 13, marginBottom: 12 }}>{error}</div>}
-      <input style={{ ...s.input, width: '100%', boxSizing: 'border-box' }} type="email" placeholder="your@email.com" value={email} onChange={e => setEmail(e.target.value)} />
-      <input style={{ ...s.input, width: '100%', boxSizing: 'border-box' }} type="password" placeholder="Choose a password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSubmit()} />
-      <button style={{ ...s.btn, opacity: loading ? 0.6 : 1 }} disabled={loading} onClick={handleSubmit}>{loading ? 'Creating...' : 'Create Account →'}</button>
-      <div style={{ marginTop: 16, fontSize: 13, color: '#9b7fd4' }}>Already have an account? <button style={{ color: '#6C3FC5', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }} onClick={() => go(agencySlug ? `/login?agency=${agencySlug}` : '/login')}>Log in</button></div>
+      {error && <div key={errKey} className="qk-shake" style={fs.error}>⚠️ {error}</div>}
+      <label style={fs.label}>Email address</label>
+      <input style={fs.input} type="email" autoComplete="email" placeholder="your@email.com" value={email} onChange={e => setEmail(e.target.value)} />
+      <label style={fs.label}>Choose a password</label>
+      <PasswordInput placeholder="At least 6 characters" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSubmit()} style={{ marginBottom: 8 }} />
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 18, color: password.length >= 6 ? QK.green : QK.muted, transition: 'color .2s' }}>
+        {password.length >= 6 ? '✓ Looks good' : `${Math.max(0, 6 - password.length)} more character${6 - password.length === 1 ? '' : 's'} needed`}
+      </div>
+      <button style={{ ...fs.btnLime, opacity: loading ? 0.8 : 1 }} disabled={loading} onClick={handleSubmit}>
+        {loading ? <><span className="qk-spin" /> &nbsp;Creating account…</> : 'Create account & start →'}
+      </button>
+      <div style={{ marginTop: 22, textAlign: 'center', fontSize: 14, color: QK.muted }}>
+        Already have an account? <button style={fs.link} onClick={() => go(agencySlug ? `/login?agency=${agencySlug}` : '/login')}>Log in</button>
+      </div>
     </>
   );
 }
@@ -286,26 +310,51 @@ function CarerLoginForm({ onAuth, agencySlug }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [errKey, setErrKey] = useState(0);
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const fail = (m) => { setError(m); setErrKey(k => k + 1); };
   const handleSubmit = async () => {
-    if (!email || !password) return setError('Please fill in all fields.');
-    setLoading(true);
+    if (!email || !password) return fail('Please fill in all fields.');
+    setLoading(true); setError(''); setSuccess('');
     try {
       const { signInWithEmailAndPassword } = await import('firebase/auth');
       const result = await signInWithEmailAndPassword(auth, email, password);
       onAuth(result.user);
     } catch (err) {
-      setError('Incorrect email or password.');
+      fail('Incorrect email or password.');
+    }
+    setLoading(false);
+  };
+  const handleReset = async () => {
+    if (!email) return fail('Enter your email address above, then tap "Forgot password?" again.');
+    setLoading(true); setError('');
+    try {
+      const { sendPasswordResetEmail } = await import('firebase/auth');
+      await sendPasswordResetEmail(auth, email, { url: 'https://quikcare.co.uk', handleCodeInApp: false });
+      setSuccess('Password reset email sent! Check your inbox.');
+    } catch (err) {
+      fail('Could not send reset email. Please check your email address.');
     }
     setLoading(false);
   };
   return (
     <>
-      {error && <div style={{ color: '#cc0000', fontSize: 13, marginBottom: 12 }}>{error}</div>}
-      <input style={{ ...s.input, width: '100%', boxSizing: 'border-box' }} type="email" placeholder="your@email.com" value={email} onChange={e => setEmail(e.target.value)} />
-      <input style={{ ...s.input, width: '100%', boxSizing: 'border-box' }} type="password" placeholder="Your password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSubmit()} />
-      <button style={{ ...s.btn, opacity: loading ? 0.6 : 1 }} disabled={loading} onClick={handleSubmit}>{loading ? 'Logging in...' : 'Log In →'}</button>
-      <div style={{ marginTop: 16, fontSize: 13, color: '#9b7fd4' }}>New here? <button style={{ color: '#6C3FC5', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }} onClick={() => go(agencySlug ? `/register?agency=${agencySlug}` : '/register')}>Create account</button></div>
+      {error && <div key={errKey} className="qk-shake" style={fs.error}>⚠️ {error}</div>}
+      {success && <div className="qk-pop" style={fs.success}>✅ {success}</div>}
+      <label style={fs.label}>Email address</label>
+      <input style={fs.input} type="email" autoComplete="email" placeholder="your@email.com" value={email} onChange={e => setEmail(e.target.value)} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <label style={fs.label}>Password</label>
+        <button style={{ ...fs.link, fontSize: 13 }} onClick={handleReset}>Forgot password?</button>
+      </div>
+      <PasswordInput placeholder="Your password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSubmit()} />
+      <button style={{ ...fs.btn, marginTop: 6, opacity: loading ? 0.8 : 1 }} disabled={loading} onClick={handleSubmit}>
+        {loading ? <><span className="qk-spin" /> &nbsp;Logging in…</> : 'Log in →'}
+      </button>
+      <div style={{ marginTop: 22, textAlign: 'center', fontSize: 14, color: QK.muted }}>
+        New here? <button style={fs.link} onClick={() => go(agencySlug ? `/register?agency=${agencySlug}` : '/register')}>Create account</button>
+      </div>
     </>
   );
 }

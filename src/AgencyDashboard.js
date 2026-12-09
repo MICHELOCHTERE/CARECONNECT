@@ -492,16 +492,16 @@ const CHECK_DEFS = [
 ];
 
 const CHECK_STATUS_COLORS = {
-  verified:     { bg: "#e8f5eb", text: "#1a7a3a", border: "#a3d9b1", icon: "✅" },
-  pending:      { bg: "#f5f0ff", text: "#6C3FC5", border: "#c5b3e8", icon: "⏳" },
-  issue:        { bg: "#fff0f0", text: "#cc0000", border: "#ffb3b3", icon: "⚠️" },
-  na:           { bg: "#f8f8f8", text: "#888",    border: "#ddd",    icon: "—" },
+  verified:     { bg: "#EAF7EF", text: "#17663A", border: "#9BD5B0", icon: "✓" },
+  pending:      { bg: "#F4F2F8", text: "#4B4560", border: "#CFC9DC", icon: "…" },
+  issue:        { bg: "#FDF0F0", text: "#A12C2C", border: "#E9B4B4", icon: "!" },
+  na:           { bg: "#F4F2F8", text: "#4B4560", border: "#CFC9DC", icon: "—" },
 };
 
 const DECISION_COLORS = {
-  cleared:     { bg: "#e8f5eb", text: "#1a7a3a", border: "#a3d9b1" },
-  conditional: { bg: "#fff8e8", text: "#7a5000", border: "#f0c060" },
-  notcleared:  { bg: "#fff0f0", text: "#cc0000", border: "#ffb3b3" },
+  cleared:     { bg: "#EAF7EF", text: "#17663A", border: "#9BD5B0" },
+  conditional: { bg: "#F4F2F8", text: "#4B4560", border: "#CFC9DC" },
+  notcleared:  { bg: "#FDF0F0", text: "#A12C2C", border: "#E9B4B4" },
 };
 
 function ComplianceChecker({ app, onBack, onSave }) {
@@ -692,33 +692,34 @@ function ComplianceChecker({ app, onBack, onSave }) {
   };
 
   const cs = {
-    wrap:      { maxWidth: 860, margin: "0 auto", padding: "24px 16px" },
-    backBtn:   { background: "none", border: "none", color: "#9b7fd4", fontSize: 14, cursor: "pointer", marginBottom: 16, display: "flex", alignItems: "center", gap: 6 },
-    card:      { background: "#fff", border: "1px solid #e8e0f5", borderRadius: 12, marginBottom: 16, overflow: "hidden" },
-    cardHead:  { background: "#f8f5ff", padding: "12px 20px", fontWeight: 700, fontSize: 13, color: "#6C3FC5", borderBottom: "1px solid #e8e0f5" },
-    checkRow:  { display: "flex", alignItems: "flex-start", gap: 12, padding: "14px 20px", borderBottom: "1px solid #f0ebff" },
-    checkIcon: { fontSize: 20, width: 28, flexShrink: 0, paddingTop: 2 },
-    checkLabel:{ flex: 1, fontSize: 14, color: "#1a1a2e", fontWeight: 500 },
-    statusBtns:{ display: "flex", gap: 6, flexShrink: 0 },
+    wrap:      { maxWidth: 900, margin: "0 auto", padding: "28px 20px 60px" },
+    backBtn:   { background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 12, color: QK.ink, fontSize: 14, fontWeight: 800, cursor: "pointer", marginBottom: 20, padding: "9px 14px" },
+    card:      { background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 20, marginBottom: 16, overflow: "hidden" },
+    cardHead:  { background: "#fff", padding: "16px 22px", fontWeight: 800, fontSize: 16, color: QK.ink, borderBottom: `2px solid ${QK.line}`, fontFamily: QK.display, letterSpacing: "-.01em" },
+    checkRow:  { display: "flex", alignItems: "center", gap: 12, padding: "16px 22px 8px", flexWrap: "wrap" },
+    checkIcon: { fontSize: 20, width: 38, height: 38, borderRadius: 12, background: "#F4F2F8", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },
+    checkLabel:{ flex: 1, fontSize: 15, color: QK.ink, fontWeight: 700, minWidth: 180 },
+    statusBtns:{ display: "flex", gap: 4, flexShrink: 0, background: "#F4F2F8", padding: 4, borderRadius: 12 },
     statusBtn: (active, color) => ({
-      padding: "4px 10px", borderRadius: 999, fontSize: 11, fontWeight: 600, cursor: "pointer",
-      background: active ? color.bg : "#f8f8f8",
-      color: active ? color.text : "#aaa",
-      border: `1px solid ${active ? color.border : "#e0e0e0"}`,
+      padding: "7px 12px", borderRadius: 9, fontSize: 12, fontWeight: 800, cursor: "pointer",
+      background: active ? "#fff" : "transparent",
+      color: active ? color.text : QK.muted,
+      border: `1px solid ${active ? color.border : "transparent"}`,
+      boxShadow: active ? "0 2px 6px rgba(14,8,32,.08)" : "none",
     }),
-    noteInput:  { width: "100%", marginTop: 8, padding: "6px 10px", borderRadius: 6, border: "1px solid #e8e0f5", fontSize: 12, color: "#1a1a2e", outline: "none", resize: "vertical", minHeight: 36 },
-    infoBox:    { background: "#f8f5ff", borderRadius: 8, padding: "10px 14px", marginTop: 4, fontSize: 12, color: "#6C3FC5" },
-    summaryBar: { display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", border: "1px solid #e8e0f5", borderRadius: 12, padding: "16px 20px", marginBottom: 20 },
-    saveBtn:    { padding: "12px 28px", background: "#6C3FC5", border: "none", borderRadius: 8, color: "white", fontSize: 14, fontWeight: 700, cursor: "pointer" },
+    noteInput:  { width: "100%", marginTop: 4, padding: "9px 12px", borderRadius: 10, border: `2px solid ${QK.line}`, fontSize: 13, color: QK.ink, outline: "none", resize: "vertical", minHeight: 40, background: "#fff" },
+    infoBox:    { background: "#F4F2F8", borderRadius: 12, padding: "10px 14px", marginTop: 4, fontSize: 13, color: QK.ink },
+    summaryBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", background: QK.ink, color: "white", borderRadius: 20, padding: "16px 20px", marginBottom: 20, position: "sticky", bottom: 16, boxShadow: "0 20px 50px rgba(14,8,32,.3)" },
+    saveBtn:    { padding: "13px 26px", background: QK.purple, border: "none", borderRadius: 12, color: "white", fontSize: 15, fontWeight: 800, cursor: "pointer" },
   };
 
   const renderCheckRow = (check) => {
     const status = checks[check.id] || "pending";
     const note   = notes[check.id]  || "";
     return (
-      <div key={check.id} style={{ borderBottom: "1px solid #f0ebff" }}>
+      <div key={check.id} style={{ borderBottom: `1px solid ${QK.line}`, background: status === "verified" ? "#FBFEFC" : status === "issue" ? "#FFFBFB" : "#fff", transition: "background .25s" }}>
         <div style={cs.checkRow}>
-          <span style={cs.checkIcon}>{check.icon}</span>
+          <span style={{ ...cs.checkIcon, background: status === "verified" ? "#EAF7EF" : status === "issue" ? "#FDF0F0" : "#F4F2F8", transition: "background .25s" }}>{check.icon}</span>
           <div style={cs.checkLabel}>{check.label}</div>
           <div style={cs.statusBtns}>
             {Object.entries(CHECK_STATUS_COLORS).map(([key, col]) => (
@@ -729,7 +730,7 @@ function ComplianceChecker({ app, onBack, onSave }) {
             ))}
           </div>
         </div>
-        <div style={{ padding: "0 20px 12px 60px" }}>
+        <div style={{ padding: "0 22px 14px 72px" }}>
           <textarea style={cs.noteInput} placeholder="Notes (optional)..." rows={1}
             value={note} onChange={e => setNote(check.id, e.target.value)} />
         </div>
@@ -750,24 +751,32 @@ function ComplianceChecker({ app, onBack, onSave }) {
 
   return (
     <div style={cs.wrap}>
-      <button style={cs.backBtn} onClick={onBack}>← Back to Compliance List</button>
+      <button style={cs.backBtn} onClick={onBack}>← Back to compliance list</button>
 
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, color: "#1a1a2e", marginBottom: 4 }}>
-          {app.firstName} {app.lastName}
-        </h2>
-        <div style={{ fontSize: 13, color: "#9b7fd4" }}>
-          {app.email} &nbsp;·&nbsp; Applied {app.appliedAt}
+      <div className="qk-in" style={{ marginBottom: 22, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
+        <div>
+          <h2 style={{ fontFamily: QK.display, fontWeight: 800, letterSpacing: "-.03em", fontSize: 40, lineHeight: 1, color: QK.ink, margin: "0 0 6px" }}>
+            {app.firstName} {app.lastName}
+          </h2>
+          <div style={{ fontSize: 14, color: QK.muted }}>
+            {app.email} &nbsp;·&nbsp; Applied {app.appliedAt}
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ position: "relative", width: 72, height: 72, borderRadius: "50%", background: `conic-gradient(${completedCount === CHECK_DEFS.length ? QK.green : QK.purple} ${completedCount / CHECK_DEFS.length * 360}deg, ${QK.line} 0)`, transition: "background .4s" }}>
+            <div style={{ position: "absolute", inset: 8, borderRadius: "50%", background: QK.paper, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: QK.display, fontWeight: 800, fontSize: 18 }}>{Math.round(completedCount / CHECK_DEFS.length * 100)}%</div>
+          </div>
+          <div style={{ fontSize: 13, color: QK.muted, fontWeight: 700 }}>{completedCount} of {CHECK_DEFS.length}<br />checks done</div>
         </div>
       </div>
 
       {/* Pre-filled info from application — all fields editable */}
       <div style={cs.card}>
         <div style={{ ...cs.cardHead, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span>📋 Application Details</span>
-          <span style={{ fontSize: 11, fontWeight: 400, color: "#9b7fd4" }}>Pre-filled from form · click any field to edit</span>
+          <span>📋 Application details</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: QK.muted, fontFamily: QK.body }}>Pre-filled from form · click any field to edit</span>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 0 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 0 }}>
           {[
             ["rightToWork",      "Right to Work",       app.rightToWork],
             ["hasDbs",           "DBS Type",            app.hasDbs],
@@ -788,10 +797,10 @@ function ComplianceChecker({ app, onBack, onSave }) {
             const val = field(key, appVal);
             const isOverridden = overrides[key] !== undefined && overrides[key] !== (appVal || "");
             return (
-              <div key={key} style={{ padding: "10px 14px", borderBottom: "1px solid #f0ebff", borderRight: "1px solid #f0ebff" }}>
-                <div style={{ fontSize: 10, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
+              <div key={key} style={{ padding: "12px 16px", borderBottom: `1px solid ${QK.line}`, borderRight: `1px solid ${QK.line}` }}>
+                <div style={{ fontSize: 11, color: QK.muted, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
                   <span>{label}</span>
-                  {isOverridden && <span style={{ color: "#6C3FC5", fontSize: 9 }}>✏️ edited</span>}
+                  {isOverridden && <span style={{ color: QK.purple, fontSize: 10 }}>✏️ edited</span>}
                 </div>
                 <input
                   value={val}
@@ -799,8 +808,8 @@ function ComplianceChecker({ app, onBack, onSave }) {
                   placeholder={appVal ? "" : "Enter manually..."}
                   style={{
                     width: "100%", border: "none", outline: "none", background: "transparent",
-                    fontSize: 12, color: val ? "#1a1a2e" : "#bbb",
-                    borderBottom: `1px dashed ${isOverridden ? "#6C3FC5" : "#e0e0e0"}`,
+                    fontSize: 14, fontWeight: 600, color: val ? QK.ink : "#AAA4B8",
+                    borderBottom: `2px dashed ${isOverridden ? QK.purple : QK.line}`, boxShadow: "none",
                     paddingBottom: 2,
                   }}
                 />
@@ -823,10 +832,10 @@ function ComplianceChecker({ app, onBack, onSave }) {
         <div style={cs.card}>
           <div style={cs.cardHead}>🏢 Employment Timeline (from application)</div>
           {app.employmentHistory.map((job, i) => (
-            <div key={i} style={{ padding: "12px 20px", borderBottom: "1px solid #f0ebff" }}>
-              <div style={{ fontWeight: 600, fontSize: 13, color: "#1a1a2e" }}>{job.jobTitle} — {job.employer}</div>
-              <div style={{ fontSize: 12, color: "#9b7fd4", marginTop: 2 }}>{job.from} → {job.to || "Present"}{job.leaving ? ` · Left: ${job.leaving}` : ""}</div>
-              {job.gaps && <div style={{ marginTop: 4, fontSize: 12, background: "#fff8e8", border: "1px solid #f0c060", borderRadius: 6, padding: "4px 10px", color: "#7a5000" }}>⚠️ Gap noted: {job.gaps}</div>}
+            <div key={i} style={{ padding: "14px 22px", borderBottom: `1px solid ${QK.line}` }}>
+              <div style={{ fontWeight: 800, fontSize: 14, color: QK.ink }}>{job.jobTitle} — {job.employer}</div>
+              <div style={{ fontSize: 13, color: QK.muted, marginTop: 2 }}>{job.from} → {job.to || "Present"}{job.leaving ? ` · Left: ${job.leaving}` : ""}</div>
+              {job.gaps && <div style={{ marginTop: 6, fontSize: 13, background: "#F4F2F8", borderRadius: 10, padding: "6px 12px", color: QK.ink }}>⚠️ Gap noted: {job.gaps}</div>}
             </div>
           ))}
         </div>
@@ -837,9 +846,9 @@ function ComplianceChecker({ app, onBack, onSave }) {
         <div style={cs.card}>
           <div style={cs.cardHead}>⭐ References (from application)</div>
           {app.refs.map((r, i) => (
-            <div key={i} style={{ padding: "12px 20px", borderBottom: "1px solid #f0ebff" }}>
-              <div style={{ fontWeight: 600, fontSize: 13 }}>{r.name} — {r.title} at {r.org}</div>
-              <div style={{ fontSize: 12, color: "#9b7fd4" }}>{r.email} &nbsp;·&nbsp; {r.relation}</div>
+            <div key={i} style={{ padding: "14px 22px", borderBottom: `1px solid ${QK.line}` }}>
+              <div style={{ fontWeight: 800, fontSize: 14 }}>{r.name} — {r.title} at {r.org}</div>
+              <div style={{ fontSize: 13, color: QK.muted }}>{r.email} &nbsp;·&nbsp; {r.relation}</div>
             </div>
           ))}
         </div>
@@ -847,20 +856,20 @@ function ComplianceChecker({ app, onBack, onSave }) {
 
       {/* Decision */}
       <div style={cs.card}>
-        <div style={cs.cardHead}>⚖️ Compliance Decision</div>
-        <div style={{ padding: 20 }}>
-          <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+        <div style={cs.cardHead}>⚖️ Compliance decision</div>
+        <div style={{ padding: 22 }}>
+          <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
             {[
-              { key: "cleared",     label: "✅ Cleared to Start" },
-              { key: "conditional", label: "⚠️ Conditional Start" },
-              { key: "notcleared", label: "❌ Not Cleared" },
+              { key: "cleared",     label: "✓ Cleared to start" },
+              { key: "conditional", label: "Conditional start" },
+              { key: "notcleared", label: "✕ Not cleared" },
             ].map(d => (
               <button key={d.key} onClick={() => setDecision(d.key)}
                 style={{
-                  flex: 1, padding: "12px", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer",
-                  background: decision === d.key ? DECISION_COLORS[d.key].bg : "#f8f8f8",
-                  color: decision === d.key ? DECISION_COLORS[d.key].text : "#aaa",
-                  border: `1px solid ${decision === d.key ? DECISION_COLORS[d.key].border : "#e0e0e0"}`,
+                  flex: 1, minWidth: 160, padding: "16px", borderRadius: 14, fontSize: 14, fontWeight: 800, cursor: "pointer",
+                  background: decision === d.key ? DECISION_COLORS[d.key].bg : "#fff",
+                  color: decision === d.key ? DECISION_COLORS[d.key].text : QK.muted,
+                  border: `2px solid ${decision === d.key ? DECISION_COLORS[d.key].border : QK.line}`,
                 }}>
                 {d.label}
               </button>
@@ -874,20 +883,20 @@ function ComplianceChecker({ app, onBack, onSave }) {
 
       {/* Summary bar + save */}
       <div style={cs.summaryBar}>
-        <div style={{ display: "flex", gap: 20, fontSize: 13, color: "#9b7fd4" }}>
-          <span>✅ {completedCount}/{CHECK_DEFS.length} checks done</span>
-          {issueCount > 0 && <span style={{ color: "#cc0000" }}>⚠️ {issueCount} issue{issueCount > 1 ? "s" : ""}</span>}
-          {decision && <span style={{ color: DECISION_COLORS[decision]?.text, fontWeight: 700 }}>
-            {decision === "cleared" ? "✅ Cleared" : decision === "conditional" ? "⚠️ Conditional" : "❌ Not Cleared"}
+        <div style={{ display: "flex", gap: 18, fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,.75)", flexWrap: "wrap" }}>
+          <span>✓ {completedCount}/{CHECK_DEFS.length} checks done</span>
+          {issueCount > 0 && <span style={{ color: "#FFB4B4" }}>⚠️ {issueCount} issue{issueCount > 1 ? "s" : ""}</span>}
+          {decision && <span style={{ color: "white", fontWeight: 800 }}>
+            {decision === "cleared" ? "Cleared" : decision === "conditional" ? "Conditional" : "Not cleared"}
           </span>}
         </div>
         <div style={{ display: "flex", gap: 10 }}>
-          <button style={{ padding: "12px 16px", borderRadius: 8, border: "1px solid #c5b3e8", background: "#f0ebff", color: "#6C3FC5", fontSize: 14, cursor: "pointer" }}
+          <button style={{ padding: "13px 16px", borderRadius: 12, border: "2px solid rgba(255,255,255,.25)", background: "transparent", color: "white", fontSize: 14, fontWeight: 800, cursor: "pointer" }}
             onClick={downloadCompliancePDF}>
-            📄 Download Report
+            📄 Download report
           </button>
-          <button style={cs.saveBtn} onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : saved ? "✓ Saved!" : "💾 Save"}
+          <button style={{ ...cs.saveBtn, ...(saved ? { background: QK.green } : {}) }} onClick={handleSave} disabled={saving}>
+            {saving ? <><span className="qk-spin" /> &nbsp;Saving…</> : saved ? "✓ Saved!" : "Save"}
           </button>
         </div>
       </div>
@@ -924,7 +933,7 @@ function CompliancePanel({ agency, applications }) {
     const comp = complianceData[selected.id] || {};
     const appWithCompliance = { ...selected, compliance: comp };
     return (
-      <div style={{ background: "#f8f5ff", minHeight: "100vh" }}>
+      <div className="qk-in" style={{ background: QK.paper, minHeight: "100vh" }}>
         <ComplianceChecker app={appWithCompliance} onBack={() => setSelected(null)} onSave={saveCompliance} />
       </div>
     );
@@ -938,27 +947,27 @@ function CompliancePanel({ agency, applications }) {
   };
 
   return (
-    <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 16px" }}>
-      <div style={{ marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 20px 60px" }}>
+      <div style={{ marginBottom: 22, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, color: "#1a1a2e", marginBottom: 4 }}>✅ Compliance Tracker</h2>
-          <p style={{ fontSize: 13, color: "#9b7fd4" }}>CQC Regulation 19 &amp; Schedule 3 — Pre-employment checks</p>
+          <h2 style={{ fontFamily: QK.display, fontWeight: 800, letterSpacing: "-.03em", fontSize: 34, lineHeight: 1, color: QK.ink, margin: "0 0 6px" }}>Compliance tracker</h2>
+          <p style={{ fontSize: 14, color: QK.muted, margin: 0 }}>CQC Regulation 19 &amp; Schedule 3 — Pre-employment checks</p>
         </div>
         <input
-          style={{ padding: "10px 16px", border: "1px solid #e8e0f5", borderRadius: 8, fontSize: 14, outline: "none", width: 260, background: "#fff" }}
+          style={{ padding: "13px 16px", border: `2px solid ${QK.line}`, borderRadius: 14, fontSize: 15, outline: "none", width: 280, maxWidth: "100%", background: "#fff" }}
           placeholder="🔍 Search applicants..."
           value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {filtered.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 20px", color: "#9b7fd4", fontSize: 14 }}>No applications to show</div>
+        <div style={{ textAlign: "center", padding: "60px 20px", color: QK.muted, fontSize: 15, background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 20 }}><div style={{ fontSize: 40, marginBottom: 10 }}>🗂️</div><div style={{ fontFamily: QK.display, fontWeight: 800, fontSize: 22, color: QK.ink }}>No applications to show</div></div>
       ) : (
-        <div style={{ background: "#fff", border: "1px solid #e8e0f5", borderRadius: 12, overflow: "hidden" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <div style={{ background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 20, overflow: "hidden" }}>
+          <div className="qk-table-wrap"><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 820 }}>
             <thead>
-              <tr style={{ background: "#f8f5ff" }}>
+              <tr style={{ background: "#FBFAFD" }}>
                 {["Applicant", "Applied", "Application Status", "Checks Complete", "Compliance Decision", ""].map(h => (
-                  <th key={h} style={{ textAlign: "left", padding: "10px 16px", fontSize: 11, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.08em", borderBottom: "1px solid #e8e0f5", fontWeight: 600 }}>{h}</th>
+                  <th key={h} style={{ textAlign: "left", padding: "14px 20px", fontSize: 12, color: QK.muted, textTransform: "uppercase", letterSpacing: "0.1em", borderBottom: `2px solid ${QK.line}`, fontWeight: 800 }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -968,38 +977,38 @@ function CompliancePanel({ agency, applications }) {
                 const pct = Math.round((done / total) * 100);
                 return (
                   <tr key={app.id} style={{ cursor: "pointer", transition: "background 0.15s" }}
-                    onMouseEnter={e => e.currentTarget.style.background = "#f8f5ff"}
+                    onMouseEnter={e => e.currentTarget.style.background = "#F8F7FB"}
                     onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                     onClick={() => setSelected(app)}>
-                    <td style={{ padding: "14px 16px", fontSize: 14, borderBottom: "1px solid #f0ebff" }}>
-                      <div style={{ fontWeight: 600 }}>{app.firstName} {app.lastName}</div>
-                      <div style={{ fontSize: 12, color: "#9b7fd4", marginTop: 2 }}>{app.email}</div>
+                    <td style={{ padding: "16px 20px", fontSize: 14, borderBottom: `1px solid ${QK.line}` }}>
+                      <div style={{ fontWeight: 800 }}>{app.firstName} {app.lastName}</div>
+                      <div style={{ fontSize: 12, color: QK.muted, marginTop: 3 }}>{app.email}</div>
                     </td>
-                    <td style={{ padding: "14px 16px", fontSize: 13, color: "#9b7fd4", borderBottom: "1px solid #f0ebff" }}>{app.appliedAt || "—"}</td>
-                    <td style={{ padding: "14px 16px", borderBottom: "1px solid #f0ebff" }}>
-                      <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 999, fontSize: 11, fontWeight: 600,
+                    <td style={{ padding: "16px 20px", fontSize: 13, color: QK.muted, borderBottom: `1px solid ${QK.line}` }}>{app.appliedAt || "—"}</td>
+                    <td style={{ padding: "16px 20px", borderBottom: `1px solid ${QK.line}` }}>
+                      <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 999, fontSize: 12, fontWeight: 800,
                         background: STATUS_COLORS[app.status]?.bg, color: STATUS_COLORS[app.status]?.text, border: `1px solid ${STATUS_COLORS[app.status]?.border}` }}>
                         {STATUS_LABELS[app.status] || app.status}
                       </span>
                     </td>
-                    <td style={{ padding: "14px 16px", borderBottom: "1px solid #f0ebff" }}>
+                    <td style={{ padding: "16px 20px", borderBottom: `1px solid ${QK.line}` }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <div style={{ flex: 1, height: 6, background: "#e8e0f5", borderRadius: 3, overflow: "hidden", minWidth: 80 }}>
-                          <div style={{ height: "100%", width: `${pct}%`, background: pct === 100 ? "#1a7a3a" : "#6C3FC5", borderRadius: 3, transition: "width 0.3s" }} />
+                        <div style={{ flex: 1, height: 8, background: QK.line, borderRadius: 99, overflow: "hidden", minWidth: 90 }}>
+                          <div style={{ height: "100%", width: `${pct}%`, background: pct === 100 ? QK.green : QK.purple, borderRadius: 99, animation: "qkBar .8s cubic-bezier(.2,.7,.2,1)" }} />
                         </div>
-                        <span style={{ fontSize: 12, color: "#9b7fd4", whiteSpace: "nowrap" }}>{done}/{total}</span>
+                        <span style={{ fontSize: 13, fontWeight: 800, color: QK.ink, whiteSpace: "nowrap" }}>{done}/{total}</span>
                       </div>
                     </td>
-                    <td style={{ padding: "14px 16px", borderBottom: "1px solid #f0ebff" }}>
+                    <td style={{ padding: "16px 20px", borderBottom: `1px solid ${QK.line}` }}>
                       {decision ? (
-                        <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 999, fontSize: 11, fontWeight: 700,
+                        <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 999, fontSize: 12, fontWeight: 800,
                           background: DECISION_COLORS[decision]?.bg, color: DECISION_COLORS[decision]?.text, border: `1px solid ${DECISION_COLORS[decision]?.border}` }}>
-                          {decision === "cleared" ? "✅ Cleared" : decision === "conditional" ? "⚠️ Conditional" : "❌ Not Cleared"}
+                          {decision === "cleared" ? "Cleared" : decision === "conditional" ? "Conditional" : "Not cleared"}
                         </span>
-                      ) : <span style={{ fontSize: 12, color: "#ccc" }}>Not started</span>}
+                      ) : <span style={{ fontSize: 13, color: "#AAA4B8", fontWeight: 600 }}>Not started</span>}
                     </td>
-                    <td style={{ padding: "14px 16px", borderBottom: "1px solid #f0ebff" }}>
-                      <button style={{ padding: "6px 14px", borderRadius: 8, border: "1px solid #c5b3e8", background: "#f0ebff", color: "#6C3FC5", fontSize: 12, cursor: "pointer", fontWeight: 600 }}>
+                    <td style={{ padding: "16px 20px", borderBottom: `1px solid ${QK.line}` }}>
+                      <button style={{ padding: "9px 16px", borderRadius: 12, border: "none", background: done > 0 ? QK.purple : QK.ink, color: "white", fontSize: 13, cursor: "pointer", fontWeight: 800, whiteSpace: "nowrap" }}>
                         {done > 0 ? "Continue →" : "Start →"}
                       </button>
                     </td>
@@ -1007,7 +1016,7 @@ function CompliancePanel({ agency, applications }) {
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
     </div>

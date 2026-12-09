@@ -1,63 +1,62 @@
 import { useState, useEffect } from "react";
 import { db } from "./firebase";
 import { collection, addDoc, onSnapshot, query, where, serverTimestamp, doc, updateDoc } from "firebase/firestore";
+import { QK, CountUp } from "./qkTheme";
 
+const GREY = "#F4F2F8";
 const s = {
-  container: { maxWidth: 1100, margin: "0 auto", padding: "24px 16px" },
-  card: { background: "#ffffff", border: "1px solid #e8e0f5", borderRadius: 12, overflow: "hidden", marginBottom: 20 },
-  cardHead: { background: "#f8f5ff", borderBottom: "1px solid #e8e0f5", padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" },
-  cardTitle: { fontFamily: "'DM Serif Display', serif", fontSize: 18, color: "#1a1a2e" },
-  table: { width: "100%", borderCollapse: "collapse" },
-  th: { textAlign: "left", padding: "10px 16px", fontSize: 11, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.08em", borderBottom: "1px solid #e8e0f5", fontWeight: 600 },
-  td: { padding: "14px 16px", fontSize: 14, borderBottom: "1px solid #f0ebff", color: "#1a1a2e", verticalAlign: "middle" },
-  tdSub: { fontSize: 12, color: "#9b7fd4", marginTop: 2 },
-  pill: (color) => ({ display: "inline-block", padding: "3px 10px", borderRadius: 999, fontSize: 11, fontWeight: 600, background: color.bg, color: color.text, border: `1px solid ${color.border}` }),
-  btn: { padding: "8px 14px", borderRadius: 8, border: "none", background: "#6C3FC5", color: "white", fontSize: 12, fontWeight: 600, cursor: "pointer" },
-  btnOutline: { padding: "8px 14px", borderRadius: 8, border: "1px solid #c5b3e8", background: "transparent", color: "#6C3FC5", fontSize: 12, cursor: "pointer" },
-  btnSm: { padding: "5px 10px", borderRadius: 6, border: "none", background: "#6C3FC5", color: "white", fontSize: 11, fontWeight: 600, cursor: "pointer" },
-  btnSmOutline: { padding: "5px 10px", borderRadius: 6, border: "1px solid #c5b3e8", background: "transparent", color: "#6C3FC5", fontSize: 11, cursor: "pointer" },
-  modal: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px" },
-  modalBox: { background: "#ffffff", borderRadius: 16, width: "100%", maxWidth: 620, maxHeight: "90vh", display: "flex", flexDirection: "column", overflow: "hidden" },
-  modalHead: { background: "#f8f5ff", borderBottom: "1px solid #e8e0f5", padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 },
-  modalTitle: { fontFamily: "'DM Serif Display', serif", fontSize: 20, color: "#1a1a2e" },
-  modalBody: { padding: 24, overflowY: "auto" },
-  label: { display: "block", color: "#6C3FC5", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 },
-  input: { width: "100%", background: "#f8f5ff", border: "1px solid #c5b3e8", borderRadius: 8, padding: "12px 16px", color: "#1a1a2e", fontSize: 14, outline: "none", boxSizing: "border-box" },
-  select: { width: "100%", background: "#f8f5ff", border: "1px solid #c5b3e8", borderRadius: 8, padding: "12px 16px", color: "#1a1a2e", fontSize: 14, outline: "none", boxSizing: "border-box" },
-  infoBox: { background: "#f0ebff", border: "1px solid #c5b3e8", borderRadius: 10, padding: 14, fontSize: 13, color: "#6C3FC5", marginBottom: 16, lineHeight: 1.6 },
-  successBox: { background: "#e8f5eb", border: "1px solid #a3d9b1", borderRadius: 10, padding: 14, fontSize: 13, color: "#1a7a3a", marginBottom: 12, lineHeight: 1.6 },
-  refBox: { background: "#f8f5ff", border: "1px solid #e8e0f5", borderRadius: 10, padding: 16, marginBottom: 16 },
-  refBoxTitle: { fontSize: 12, fontWeight: 700, color: "#6C3FC5", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 },
-  grid2: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 },
-  empty: { textAlign: "center", padding: "48px 20px", color: "#9b7fd4", fontSize: 14 },
-  detailSection: { marginBottom: 16 },
-  detailTitle: { fontSize: 11, color: "#6C3FC5", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10, paddingBottom: 6, borderBottom: "1px solid #e8e0f5" },
-  detailGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 },
-  detailItem: { background: "#f8f5ff", borderRadius: 8, padding: "10px 14px" },
-  detailLabel: { fontSize: 10, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 3 },
-  detailValue: { fontSize: 13, color: "#1a1a2e" },
+  container: { maxWidth: 1180, margin: "0 auto", padding: "32px 20px 60px" },
+  card: { background: "#ffffff", border: `2px solid ${QK.line}`, borderRadius: 20, overflow: "hidden", marginBottom: 20 },
+  cardHead: { background: "#fff", borderBottom: `2px solid ${QK.line}`, padding: "18px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" },
+  cardTitle: { fontFamily: QK.display, fontWeight: 800, letterSpacing: "-.02em", fontSize: 22, color: QK.ink },
+  table: { width: "100%", borderCollapse: "collapse", minWidth: 640 },
+  th: { textAlign: "left", padding: "14px 20px", fontSize: 12, color: QK.muted, textTransform: "uppercase", letterSpacing: "0.1em", borderBottom: `2px solid ${QK.line}`, fontWeight: 800 },
+  td: { padding: "16px 20px", fontSize: 14, borderBottom: `1px solid ${QK.line}`, color: QK.ink, verticalAlign: "middle" },
+  tdSub: { fontSize: 12, color: QK.muted, marginTop: 3 },
+  pill: (color) => ({ display: "inline-block", padding: "6px 12px", borderRadius: 999, fontSize: 12, fontWeight: 800, background: color.bg, color: color.text, border: `1px solid ${color.border}`, whiteSpace: "nowrap" }),
+  btn: { padding: "11px 18px", borderRadius: 12, border: "none", background: QK.ink, color: "white", fontSize: 14, fontWeight: 800, cursor: "pointer" },
+  btnOutline: { padding: "11px 18px", borderRadius: 12, border: `2px solid ${QK.line}`, background: "#fff", color: QK.ink, fontSize: 14, fontWeight: 800, cursor: "pointer" },
+  btnSm: { padding: "7px 12px", borderRadius: 10, border: "none", background: QK.ink, color: "white", fontSize: 12, fontWeight: 800, cursor: "pointer" },
+  btnSmOutline: { padding: "7px 12px", borderRadius: 10, border: `2px solid ${QK.line}`, background: "#fff", color: QK.ink, fontSize: 12, fontWeight: 700, cursor: "pointer" },
+  modal: { position: "fixed", inset: 0, background: "rgba(14,8,32,0.6)", backdropFilter: "blur(6px)", zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px" },
+  modalBox: { background: "#ffffff", borderRadius: 24, width: "100%", maxWidth: 640, maxHeight: "90vh", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 30px 80px rgba(14,8,32,.35)" },
+  modalHead: { background: QK.ink, padding: "22px 26px", display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0, gap: 12 },
+  modalTitle: { fontFamily: QK.display, fontWeight: 800, letterSpacing: "-.02em", fontSize: 26, color: "white" },
+  modalBody: { padding: 26, overflowY: "auto" },
+  label: { display: "block", color: QK.ink, fontSize: 13, fontWeight: 800, marginBottom: 8 },
+  input: { width: "100%", background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 12, padding: "12px 14px", color: QK.ink, fontSize: 15, outline: "none", boxSizing: "border-box" },
+  select: { width: "100%", background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 12, padding: "12px 14px", color: QK.ink, fontSize: 15, outline: "none", boxSizing: "border-box", cursor: "pointer" },
+  infoBox: { background: GREY, border: "none", borderRadius: 14, padding: "14px 16px", fontSize: 14, color: QK.ink, marginBottom: 18, lineHeight: 1.6 },
+  successBox: { background: "#EAF7EF", border: "1px solid #CDEBD8", borderRadius: 14, padding: 14, fontSize: 14, color: "#17663A", marginBottom: 12, lineHeight: 1.6 },
+  refBox: { background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 16, padding: 18, marginBottom: 16 },
+  refBoxTitle: { fontSize: 14, fontWeight: 800, color: QK.ink, marginBottom: 12 },
+  grid2: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 },
+  empty: { textAlign: "center", padding: "60px 20px", color: QK.muted, fontSize: 15 },
+  detailSection: { marginBottom: 22 },
+  detailTitle: { fontSize: 13, color: QK.muted, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 12, paddingBottom: 8, borderBottom: `2px solid ${QK.line}` },
+  detailGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 },
+  detailItem: { background: "#F8F7FB", borderRadius: 12, padding: "12px 14px" },
+  detailLabel: { fontSize: 11, color: QK.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4, fontWeight: 800 },
+  detailValue: { fontSize: 14, color: QK.ink, fontWeight: 600 },
   ratingBadge: (val) => {
-    const colors = {
-      "Excellent":   { bg: "#e8f5eb", text: "#1a7a3a", border: "#a3d9b1" },
-      "Very Good":   { bg: "#f0ebff", text: "#6C3FC5", border: "#c5b3e8" },
-      "Good":        { bg: "#e8f0ff", text: "#2251cc", border: "#a3b9f5" },
-      "Satisfactory":{ bg: "#fff8e8", text: "#b37a00", border: "#f0c060" },
-      "Poor":        { bg: "#fff0f0", text: "#cc0000", border: "#ffb3b3" },
-    };
-    const c = colors[val] || { bg: "#f8f5ff", text: "#9b7fd4", border: "#e8e0f5" };
-    return { display: "inline-block", padding: "2px 10px", borderRadius: 999, fontSize: 11, fontWeight: 600, background: c.bg, color: c.text, border: `1px solid ${c.border}` };
+    const good = { bg: "#EAF7EF", text: "#17663A", border: "#CDEBD8" };
+    const mid = { bg: GREY, text: "#4B4560", border: "#E4E0EC" };
+    const bad = { bg: "#FDF0F0", text: "#A12C2C", border: "#F3D3D3" };
+    const colors = { "Excellent": good, "Very Good": good, "Good": mid, "Satisfactory": mid, "Poor": bad };
+    const c = colors[val] || mid;
+    return { display: "inline-block", padding: "4px 10px", borderRadius: 999, fontSize: 12, fontWeight: 800, background: c.bg, color: c.text, border: `1px solid ${c.border}` };
   },
 };
 
 const STATUS_COLORS = {
-  pending:   { bg: "#fff8e8", text: "#b37a00", border: "#f0c060", label: "⏳ Pending" },
-  completed: { bg: "#e8f5eb", text: "#1a7a3a", border: "#a3d9b1", label: "✅ Completed" },
+  pending:   { bg: GREY, text: "#4B4560", border: "#E4E0EC", label: "Pending" },
+  completed: { bg: "#EAF7EF", text: "#17663A", border: "#CDEBD8", label: "Completed" },
 };
 
 const CARER_STATUS = {
-  none:     { bg: "#f8f5ff", text: "#9b7fd4", border: "#e8e0f5", label: "No references" },
-  partial:  { bg: "#fff8e8", text: "#b37a00", border: "#f0c060", label: "⏳ In Progress" },
-  complete: { bg: "#e8f5eb", text: "#1a7a3a", border: "#a3d9b1", label: "✅ Fully Referenced" },
+  none:     { bg: GREY, text: "#4B4560", border: "#E4E0EC", label: "No references" },
+  partial:  { bg: GREY, text: "#4B4560", border: "#E4E0EC", label: "In progress" },
+  complete: { bg: "#EAF7EF", text: "#17663A", border: "#CDEBD8", label: "Fully referenced" },
 };
 
 function uid() { return Math.random().toString(36).slice(2, 11) + Date.now().toString(36); }
@@ -105,12 +104,12 @@ function DetailModal({ req, onClose }) {
   const r = req;
   return (
     <div style={s.modal} onClick={onClose}>
-      <div style={s.modalBox} onClick={e => e.stopPropagation()}>
+      <div className="qk-pop" style={s.modalBox} onClick={e => e.stopPropagation()}>
         <div style={s.modalHead}>
           <div style={s.modalTitle}>{r.refereeName}</div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            {r.status === "completed" && <button style={{ ...s.btn, fontSize: 11 }} onClick={() => downloadReferencePDF(r)}>⬇ Download PDF</button>}
-            <button style={{ background: "none", border: "none", fontSize: 20, color: "#9b7fd4", cursor: "pointer" }} onClick={onClose}>×</button>
+            {r.status === "completed" && <button style={{ ...s.btn, background: "white", color: QK.ink, fontSize: 13 }} onClick={() => downloadReferencePDF(r)}>⬇ Download PDF</button>}
+            <button style={{ background: "rgba(255,255,255,.1)", border: "none", fontSize: 20, color: "white", cursor: "pointer", width: 38, height: 38, borderRadius: 12 }} onClick={onClose}>×</button>
           </div>
         </div>
         <div style={s.modalBody}>
@@ -159,35 +158,41 @@ function CarerReferenceRow({ carerName, refs, onViewRef, onResend, onEditEmail }
   const [expanded, setExpanded] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editEmail, setEditEmail] = useState("");
+  const [hov, setHov] = useState(false);
   const completed = refs.filter(r => r.status === "completed").length;
   const total = refs.length;
   const statusKey = total === 0 ? "none" : completed >= 2 ? "complete" : "partial";
   const sc = CARER_STATUS[statusKey];
   return (
     <>
-      <tr style={{ cursor: "pointer", background: expanded ? "#faf8ff" : "transparent" }} onClick={() => setExpanded(e => !e)}>
-        <td style={s.td}><div style={{ fontWeight: 600 }}>{carerName}</div><div style={s.tdSub}>{total} sent</div></td>
+      <tr style={{ cursor: "pointer", background: expanded || hov ? "#F8F7FB" : "transparent", transition: "background .15s" }} onClick={() => setExpanded(e => !e)} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}>
+        <td style={s.td}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ flex: "none", width: 38, height: 38, borderRadius: 12, background: hov || expanded ? QK.purple : "#EEEBF5", color: hov || expanded ? "white" : QK.ink, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, transition: "all .2s" }}>{(carerName || "?").split(" ").map(w => w[0]).slice(0, 2).join("")}</div>
+            <div><div style={{ fontWeight: 800 }}>{carerName}</div><div style={s.tdSub}>{total} request{total === 1 ? "" : "s"} sent</div></div>
+          </div>
+        </td>
         <td style={s.td}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ flex: 1, maxWidth: 100, height: 6, background: "#e8e0f5", borderRadius: 999, overflow: "hidden" }}>
-              <div style={{ width: `${Math.min((completed / 2) * 100, 100)}%`, height: "100%", background: completed >= 2 ? "#1a7a3a" : "#d4a24e", borderRadius: 999 }} />
+            <div style={{ flex: 1, maxWidth: 120, height: 8, background: QK.line, borderRadius: 999, overflow: "hidden" }}>
+              <div style={{ width: `${Math.min((completed / 2) * 100, 100)}%`, height: "100%", background: completed >= 2 ? QK.green : QK.purple, borderRadius: 999, animation: "qkBar .8s cubic-bezier(.2,.7,.2,1)" }} />
             </div>
-            <span style={{ fontSize: 12, color: "#9b7fd4" }}>{completed}/2</span>
+            <span style={{ fontSize: 13, fontWeight: 800, color: QK.ink }}>{completed}/2</span>
           </div>
         </td>
         <td style={s.td}><span style={s.pill(sc)}>{sc.label}</span></td>
-        <td style={s.td}><span style={{ color: "#9b7fd4", fontSize: 12 }}>{expanded ? "▲ Hide" : "▼ Show"}</span></td>
+        <td style={s.td}><span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: QK.ink, fontSize: 13, fontWeight: 800 }}>{expanded ? "Hide" : "Show"} <span style={{ display: "inline-block", transition: "transform .25s", transform: expanded ? "rotate(180deg)" : "none" }}>▾</span></span></td>
       </tr>
       {expanded && refs.map(ref => (
-        <tr key={ref.id} style={{ background: "#faf8ff" }}>
-          <td style={{ ...s.td, paddingLeft: 32 }}><div style={{ fontSize: 13 }}>{ref.refereeName}</div><div style={{ fontSize: 11, color: "#9b7fd4" }}>{ref.refereeEmail}</div></td>
-          <td style={s.td}><div style={{ fontSize: 12, color: "#9b7fd4" }}>{ref.refereeOrg || "—"}</div></td>
+        <tr key={ref.id} className="qk-in" style={{ background: "#F8F7FB" }}>
+          <td style={{ ...s.td, paddingLeft: 70 }}><div style={{ fontSize: 14, fontWeight: 700 }}>{ref.refereeName}</div><div style={{ fontSize: 12, color: QK.muted }}>{ref.refereeEmail}</div></td>
+          <td style={s.td}><div style={{ fontSize: 13, color: QK.muted }}>{ref.refereeOrg || "—"}</div></td>
           <td style={s.td}><span style={s.pill(STATUS_COLORS[ref.status] || STATUS_COLORS.pending)}>{(STATUS_COLORS[ref.status] || STATUS_COLORS.pending).label}</span></td>
           <td style={s.td}>
             {ref.status === "completed" ? (
               <div style={{ display: "flex", gap: 6 }}>
                 <button style={s.btnSm} onClick={() => onViewRef(ref)}>View</button>
-                <button style={{ ...s.btnSm, background: "#4a7a5a" }} onClick={() => downloadReferencePDF(ref)}>⬇ PDF</button>
+                <button style={s.btnSmOutline} onClick={() => downloadReferencePDF(ref)}>⬇ PDF</button>
               </div>
             ) : editingId === ref.id ? (
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -195,7 +200,7 @@ function CarerReferenceRow({ carerName, refs, onViewRef, onResend, onEditEmail }
                   type="email"
                   value={editEmail}
                   onChange={e => setEditEmail(e.target.value)}
-                  style={{ fontSize: 11, padding: "4px 8px", border: "1px solid #c5b3e8", borderRadius: 6, outline: "none", width: 160 }}
+                  style={{ fontSize: 13, padding: "7px 10px", border: `2px solid ${QK.line}`, borderRadius: 10, outline: "none", width: 190 }}
                   autoFocus
                 />
                 <button style={s.btnSm} onClick={async () => {
@@ -206,8 +211,8 @@ function CarerReferenceRow({ carerName, refs, onViewRef, onResend, onEditEmail }
               </div>
             ) : (
               <div style={{ display: "flex", gap: 6 }}>
-                <button style={{ ...s.btnSmOutline, color: "#6C3FC5", borderColor: "#6C3FC5" }} onClick={() => onResend(ref)}>🔁 Resend</button>
-                <button style={{ ...s.btnSmOutline, color: "#9b7fd4", borderColor: "#c5b3e8" }} onClick={() => { setEditingId(ref.id); setEditEmail(ref.refereeEmail); }} title="Edit email">✏️</button>
+                <button style={s.btnSmOutline} onClick={() => onResend(ref)}>🔁 Resend</button>
+                <button style={s.btnSmOutline} onClick={() => { setEditingId(ref.id); setEditEmail(ref.refereeEmail); }} title="Edit email">✏️ Edit email</button>
               </div>
             )}
           </td>
@@ -371,32 +376,32 @@ export default function ReferencesPanel({ agency, applications }) {
   return (
     <div style={s.container}>
       {/* Stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, marginBottom: 20 }}>
-        {[["Carers in Progress", totalCarers, "#6C3FC5"], ["Awaiting Response", pendingCount, "#f59e0b"], ["Fully Referenced ✅", fullyReferenced, "#1a7a3a"]].map(([l, v, c]) => (
-          <div key={l} style={{ background: "#ffffff", borderRadius: 12, padding: "16px 20px", borderLeft: `3px solid ${c}` }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: c, fontFamily: "'DM Serif Display', serif" }}>{v}</div>
-            <div style={{ fontSize: 11, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.08em", marginTop: 2 }}>{l}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 16, marginBottom: 20 }}>
+        {[["Carers in progress", totalCarers], ["Awaiting response", pendingCount], ["Fully referenced", fullyReferenced]].map(([l, v], i) => (
+          <div key={l} className="qk-in" style={{ animationDelay: `${i * 0.06}s`, background: "#ffffff", borderRadius: 20, padding: "22px 24px", border: `2px solid ${QK.line}` }}>
+            <div className="qk-statnum" style={{ fontSize: 48, lineHeight: 1, fontWeight: 800, color: QK.ink, fontFamily: QK.display, letterSpacing: "-.03em" }}><CountUp value={v} /></div>
+            <div style={{ fontSize: 13, color: QK.muted, fontWeight: 800, marginTop: 8 }}>{l}</div>
           </div>
         ))}
       </div>
 
-      <div style={{ background: "#f0ebff", border: "1px solid #c5b3e8", borderRadius: 10, padding: "12px 16px", fontSize: 13, color: "#6C3FC5", marginBottom: 16 }}>
-        ℹ️ A carer is <strong>Fully Referenced</strong> only when both referees have completed and submitted their forms.
+      <div style={{ ...s.infoBox, marginBottom: 20 }}>
+        ℹ️ A carer is <strong>fully referenced</strong> only when both referees have completed and submitted their forms.
       </div>
 
       <div style={s.card}>
         <div style={s.cardHead}>
-          <div style={s.cardTitle}>📬 Reference Requests</div>
-          <button style={s.btn} onClick={() => setShowSend(true)}>+ Send Request</button>
+          <div style={s.cardTitle}>Reference requests</div>
+          <button style={{ ...s.btn, background: QK.purple }} onClick={() => setShowSend(true)}>+ Send request</button>
         </div>
         {loading ? (
-          <div style={s.empty}>Loading...</div>
+          <div style={s.empty}><span className="qk-spin" style={{ color: QK.purple, marginRight: 10 }} />Loading…</div>
         ) : Object.keys(grouped).length === 0 ? (
-          <div style={s.empty}>No reference requests sent yet. Click "+ Send Request" to get started.</div>
+          <div style={s.empty}><div style={{ fontSize: 40, marginBottom: 10 }}>📬</div><div style={{ fontFamily: QK.display, fontWeight: 800, fontSize: 22, color: QK.ink, marginBottom: 6 }}>No reference requests yet</div>Click "+ Send request" to get started.</div>
         ) : (
-          <table style={s.table}>
+          <div className="qk-table-wrap"><table style={s.table}>
             <thead>
-              <tr style={{ background: "#f8f5ff" }}>
+              <tr style={{ background: "#FBFAFD" }}>
                 {["Applicant", "Progress", "Status", "Actions"].map(h => <th key={h} style={s.th}>{h}</th>)}
               </tr>
             </thead>
@@ -405,24 +410,24 @@ export default function ReferencesPanel({ agency, applications }) {
                 <CarerReferenceRow key={carerName} carerName={carerName} refs={refs} onViewRef={setViewReq} onResend={handleResend} onEditEmail={handleEditEmail} />
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
       {/* Send modal */}
       {showSend && (
         <div style={s.modal} onClick={resetModal}>
-          <div style={s.modalBox} onClick={e => e.stopPropagation()}>
+          <div className="qk-pop" style={s.modalBox} onClick={e => e.stopPropagation()}>
             <div style={s.modalHead}>
-              <div style={s.modalTitle}>Send Reference Requests</div>
-              <button style={{ background: "none", border: "none", fontSize: 20, color: "#9b7fd4", cursor: "pointer" }} onClick={resetModal}>×</button>
+              <div style={s.modalTitle}>Send reference requests</div>
+              <button style={{ background: "rgba(255,255,255,.1)", border: "none", fontSize: 20, color: "white", cursor: "pointer", width: 38, height: 38, borderRadius: 12 }} onClick={resetModal}>×</button>
             </div>
             <div style={s.modalBody}>
               {/* Mode toggle */}
-              <div style={{ display: "flex", gap: 8, marginBottom: 20, background: "#f8f5ff", borderRadius: 10, padding: 4 }}>
+              <div style={{ display: "flex", gap: 4, marginBottom: 20, background: GREY, borderRadius: 14, padding: 4 }}>
                 {[["carer", "📁 From Application"], ["manual", "✏️ Manual Entry"]].map(([mode, label]) => (
                   <button key={mode} type="button"
-                    style={{ flex: 1, padding: "9px 12px", borderRadius: 8, border: "none", background: sendMode === mode ? "#6C3FC5" : "transparent", color: sendMode === mode ? "white" : "#9b7fd4", fontSize: 13, fontWeight: sendMode === mode ? 700 : 400, cursor: "pointer" }}
+                    style={{ flex: 1, padding: "11px 12px", borderRadius: 11, border: "none", background: sendMode === mode ? "white" : "transparent", color: sendMode === mode ? QK.ink : QK.muted, fontSize: 14, fontWeight: 800, cursor: "pointer", boxShadow: sendMode === mode ? "0 2px 8px rgba(14,8,32,.1)" : "none" }}
                     onClick={() => setSendMode(mode)}>{label}</button>
                 ))}
               </div>
@@ -433,7 +438,7 @@ export default function ReferencesPanel({ agency, applications }) {
                     Select an approved carer — requests will automatically be sent to <strong>both referees</strong> they listed in their application.
                   </div>
                   {approvedApps.length === 0 ? (
-                    <div style={{ color: "#cc0000", fontSize: 13 }}>No approved carers yet. Use Manual Entry instead.</div>
+                    <div style={{ color: "#A12C2C", fontSize: 14, fontWeight: 700 }}>No approved carers yet. Use Manual Entry instead.</div>
                   ) : (
                     <>
                       <div style={{ marginBottom: 16 }}>
@@ -448,11 +453,11 @@ export default function ReferencesPanel({ agency, applications }) {
                           <div style={s.label}>Referees on file</div>
                           {appRefs.slice(0, 2).map((ref, i) => (
                             <div key={i} style={{ ...s.refBox, marginBottom: 8 }}>
-                              <div style={{ fontSize: 13, fontWeight: 600, color: "#1a1a2e" }}>Referee {i + 1}: {ref.name || "—"}</div>
-                              <div style={{ fontSize: 12, color: "#9b7fd4", marginTop: 2 }}>{ref.email} {ref.org ? `· ${ref.org}` : ""}</div>
+                              <div style={{ fontSize: 14, fontWeight: 800, color: QK.ink }}>Referee {i + 1}: {ref.name || "—"}</div>
+                              <div style={{ fontSize: 13, color: QK.muted, marginTop: 2 }}>{ref.email} {ref.org ? `· ${ref.org}` : ""}</div>
                             </div>
                           ))}
-                          {appRefs.length === 0 && <div style={{ color: "#cc0000", fontSize: 13 }}>No referee details on file. Use Manual Entry.</div>}
+                          {appRefs.length === 0 && <div style={{ color: "#A12C2C", fontSize: 14 }}>No referee details on file. Use Manual Entry.</div>}
                         </div>
                       )}
                     </>
@@ -476,7 +481,7 @@ export default function ReferencesPanel({ agency, applications }) {
                   </div>
 
                   <div style={s.refBox}>
-                    <div style={s.refBoxTitle}>👤 Referee 2 <span style={{ color: "#9b7fd4", fontWeight: 400, textTransform: "none", fontSize: 11 }}>(optional — can be sent later)</span></div>
+                    <div style={s.refBoxTitle}>👤 Referee 2 <span style={{ color: QK.muted, fontWeight: 600, fontSize: 12 }}>(optional — can be sent later)</span></div>
                     <div style={s.grid2}>
                       <RefInput label="Name" value={referee2.name} onChange={v => setReferee2(r => ({ ...r, name: v }))} placeholder="Full name" />
                       <RefInput label="Email" type="email" value={referee2.email} onChange={v => setReferee2(r => ({ ...r, email: v }))} placeholder="email@example.com" />
@@ -487,10 +492,10 @@ export default function ReferencesPanel({ agency, applications }) {
               )}
 
               <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-                <button style={{ ...s.btn, flex: 1, padding: 12, opacity: sending ? 0.5 : 1 }} disabled={sending} onClick={handleSend}>
-                  {sending ? "Sending..." : "Send Reference Request(s) →"}
+                <button style={{ ...s.btn, background: QK.purple, flex: 1, padding: 15, opacity: sending ? 0.7 : 1 }} disabled={sending} onClick={handleSend}>
+                  {sending ? <><span className="qk-spin" /> &nbsp;Sending…</> : "Send reference request(s) →"}
                 </button>
-                <button style={{ ...s.btnOutline, padding: 12 }} onClick={resetModal}>Cancel</button>
+                <button style={{ ...s.btnOutline, padding: 15 }} onClick={resetModal}>Cancel</button>
               </div>
             </div>
           </div>
