@@ -13,6 +13,7 @@ import { auth, db } from './firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import './index.css';
+import { AuthShell, fs, QK } from './qkTheme';
 
 const ADMIN_PASSWORD = 'Quikcare123';
 
@@ -167,17 +168,24 @@ function Router() {
     }
     if (!user) {
       return (
-        <div style={s.wrap}>
-          <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-          <div style={{ ...s.box, maxWidth: 440, textAlign: "center" }}>
-            <button onClick={() => go('/')} style={{ background: 'none', border: 'none', color: '#6C3FC5', fontSize: 14, cursor: 'pointer', padding: '0 0 20px 0', display: 'flex', alignItems: 'center', gap: 6 }}>← Back to home</button>
-            <div style={{ width: 48, height: 48, borderRadius: 12, background: "#6C3FC5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, fontWeight: 700, color: "white", fontFamily: "serif", margin: "0 auto 16px" }}>Q</div>
-            <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 26, color: "#1a1a2e", marginBottom: 8 }}>Apply to join the team</div>
-            <div style={{ color: "#9b7fd4", fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>Create a free account to start your application. You can save your progress and come back anytime.</div>
-            <button style={{ ...s.btn, marginBottom: 12 }} onClick={() => go(`/register?agency=${slug}`)}>Create Account & Apply →</button>
-            <button style={{ width: "100%", padding: "12px", background: "transparent", border: "1px solid #c5b3e8", borderRadius: 8, color: "#6C3FC5", fontSize: 14, fontWeight: 600, cursor: "pointer" }} onClick={() => go(`/login?agency=${slug}`)}>Already have an account? Log In</button>
+        <AuthShell
+          headline={<>Join the<br /><span style={{ color: QK.lime }}>care team.</span></>}
+          sub="Apply in about 10 minutes from your phone. Save your progress and come back anytime."
+          points={[
+            { icon: "📝", text: "Simple step-by-step form" },
+            { icon: "💾", text: "Auto-saves as you go" },
+            { icon: "📱", text: "Works on any phone" },
+          ]}
+        >
+          <button onClick={() => go('/')} style={fs.back}>← Back to home</button>
+          <div className="qk-in">
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: QK.soft, color: QK.purple, fontWeight: 800, fontSize: 13, padding: '8px 14px', borderRadius: 999, marginBottom: 18 }}>👋 Carer application</div>
+            <h2 style={fs.title}>Apply to join the team</h2>
+            <div style={fs.sub}>Create a free account to start your application. You can save your progress and come back anytime.</div>
+            <button style={{ ...fs.btnLime, marginBottom: 14 }} onClick={() => go(`/register?agency=${slug}`)}>Create account &amp; apply →</button>
+            <button style={fs.btnGhost} onClick={() => go(`/login?agency=${slug}`)}>I already have an account — log in</button>
           </div>
-        </div>
+        </AuthShell>
       );
     }
     return <App user={user} agencySlug={slug} onLogout={() => { signOut(auth); go(`/apply/${slug}`); }} />;

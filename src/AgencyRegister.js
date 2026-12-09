@@ -2,37 +2,23 @@ import React, { useState, useEffect } from "react";
 import { auth, db } from "./firebase";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
-
-const s = {
-  wrap: { minHeight: "100vh", background: "#f8f5ff", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "'DM Sans', sans-serif" },
-  box: { background: "#ffffff", border: "1px solid #e8e0f5", borderRadius: 16, padding: 40, width: "100%", maxWidth: 480 },
-  logo: { display: "flex", alignItems: "center", gap: 10, marginBottom: 28 },
-  logoIcon: { width: 40, height: 40, borderRadius: 10, background: "#6C3FC5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, color: "white", fontFamily: "serif" },
-  logoText: { color: "#6C3FC5", fontSize: 20, fontFamily: "'DM Serif Display', serif" },
-  title: { fontFamily: "'DM Serif Display', serif", fontSize: 24, color: "#1a1a2e", marginBottom: 6 },
-  sub: { color: "#9b7fd4", fontSize: 13, marginBottom: 28 },
-  label: { display: "block", color: "#6C3FC5", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 },
-  input: { width: "100%", background: "#f8f5ff", border: "1px solid #c5b3e8", borderRadius: 8, padding: "12px 16px", color: "#1a1a2e", fontSize: 14, outline: "none", boxSizing: "border-box", marginBottom: 16 },
-  btn: { width: "100%", padding: "13px", background: "#6C3FC5", border: "none", borderRadius: 8, color: "white", fontSize: 14, fontWeight: 600, cursor: "pointer", marginTop: 4 },
-  error: { color: "#cc0000", fontSize: 13, marginBottom: 12, background: "#fff0f0", border: "1px solid #ffb3b3", borderRadius: 8, padding: "10px 14px" },
-  success: { color: "#1a7a3a", fontSize: 13, marginBottom: 12, background: "#e8f5eb", border: "1px solid #a3d9b1", borderRadius: 8, padding: "10px 14px" },
-  slugPreview: { background: "#f0ebff", border: "1px solid #c5b3e8", borderRadius: 8, padding: "10px 14px", fontSize: 13, color: "#6C3FC5", marginBottom: 16 },
-  link: { color: "#6C3FC5", fontSize: 13, cursor: "pointer", textDecoration: "underline", background: "none", border: "none", padding: 0 },
-  footer: { marginTop: 20, textAlign: "center", color: "#9b7fd4", fontSize: 13 },
-  paidBadge: { background: "#e8f5eb", border: "1px solid #a3d9b1", borderRadius: 8, padding: "10px 14px", marginBottom: 20, fontSize: 13, color: "#1a7a3a", fontWeight: 600 },
-};
+import { AuthShell, fs, PasswordInput, QK, QkGlobal, Logo } from "./qkTheme";
 
 function slugify(text) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
+const PRO_FEATURES = ["Unlimited applications", "Branded apply link", "References & DBS", "Unlimited admins", "PDF & CSV export", "Priority support"];
+
 function LoadingScreen() {
   return (
-    <div style={s.wrap}>
-      <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-      <div style={{ textAlign: "center" }}>
-        <div style={{ width: 56, height: 56, borderRadius: 14, background: "#6C3FC5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, fontWeight: 700, color: "white", fontFamily: "serif", margin: "0 auto 16px" }}>Q</div>
-        <div style={{ color: "#6C3FC5", fontSize: 16, fontFamily: "'DM Serif Display', serif" }}>Verifying payment...</div>
+    <div className="qkx" style={{ minHeight: "100vh", background: QK.ink, display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }}>
+      <QkGlobal />
+      <div className="qk-grid-bg" />
+      <div style={{ textAlign: "center", position: "relative" }}>
+        <div className="qk-float" style={{ display: "inline-block", marginBottom: 24 }}><Logo dark size={56} /></div>
+        <div className="qk-h" style={{ color: "white", fontSize: 32 }}><span className="qk-spin" style={{ color: QK.lime, marginRight: 12 }} />Verifying payment…</div>
+        <div style={{ color: "rgba(255,255,255,.6)", marginTop: 10 }}>This only takes a second.</div>
       </div>
     </div>
   );
@@ -42,6 +28,8 @@ function PaymentRequired({ onBack, onEmailVerify }) {
   const [lookupEmail, setLookupEmail] = useState("");
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [showLookup, setShowLookup] = useState(false);
 
   const handleEmailLookup = async () => {
     if (!lookupEmail.trim()) return setLookupError("Please enter your email address.");
@@ -60,37 +48,90 @@ function PaymentRequired({ onBack, onEmailVerify }) {
     setLooking(false);
   };
 
+  const handleCheckout = async () => {
+    setPaying(true);
+    try {
+      const res = await fetch("/api/create-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "pro" }),
+      });
+      const data = await res.json();
+      if (data.url) { sessionStorage.setItem("qk_pending_plan", "pro"); window.location.href = data.url; return; }
+      alert("Something went wrong. Please try again.");
+    } catch {
+      alert("Something went wrong. Please try again.");
+    }
+    setPaying(false);
+  };
+
   return (
-    <div style={s.wrap}>
-      <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-      <div style={{ ...s.box, textAlign: "center" }}>
-        <div style={{ ...s.logo, cursor: "pointer", justifyContent: "center", marginBottom: 24 }} onClick={() => window.location.href = "/"}>
-          <div style={s.logoIcon}>Q</div>
-          <span style={s.logoText}>Quikcare</span>
+    <AuthShell
+      headline={<>One plan.<br /><span style={{ color: QK.lime }}>Everything in it.</span></>}
+      sub="Subscribe to Quikcare Pro and start receiving carer applications in under 5 minutes."
+      points={[
+        { icon: "💳", text: "Pay securely with Stripe" },
+        { icon: "🔗", text: "Get your apply link instantly" },
+        { icon: "🚀", text: "Start hiring today" },
+      ]}
+    >
+      {onBack && <button onClick={onBack} style={fs.back}>← Back to home</button>}
+      <div className="qk-in" style={{ background: "white", border: `3px solid ${QK.ink}`, borderRadius: 28, padding: 32, boxShadow: `10px 10px 0 ${QK.lime}`, position: "relative" }}>
+        <div style={{ position: "absolute", top: -15, right: 24, background: QK.lime, color: QK.ink, fontWeight: 800, fontSize: 12, padding: "7px 14px", borderRadius: 999, transform: "rotate(3deg)", border: `2px solid ${QK.ink}` }}>No contract</div>
+        <div style={{ fontWeight: 800, color: QK.purple, textTransform: "uppercase", letterSpacing: ".12em", fontSize: 12 }}>Quikcare Pro</div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "6px 0 18px" }}>
+          <span className="qk-h" style={{ fontSize: 72, lineHeight: 1, color: QK.ink }}>£99</span>
+          <span style={{ color: QK.muted, fontWeight: 800 }}>/month</span>
         </div>
-        <div style={{ fontSize: 40, marginBottom: 16 }}>💳</div>
-        <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 24, color: "#1a1a2e", marginBottom: 8 }}>Payment required</div>
-        <div style={{ color: "#9b7fd4", fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>Subscribe to Quikcare Pro (£99/month) to get started.</div>
-        <button style={{ width: "100%", padding: "14px", background: "#6C3FC5", border: "none", borderRadius: 8, color: "white", fontSize: 14, fontWeight: 700, cursor: "pointer", marginBottom: 24 }}
-          onClick={() => window.location.href = "https://quikcare.co.uk/#pricing"}>View Pricing →</button>
-
-        {/* Already paid fallback */}
-        <div style={{ borderTop: "1px solid #e8e0f5", paddingTop: 24, textAlign: "left" }}>
-          <div style={{ color: "#6C3FC5", fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Already paid but got stuck?</div>
-          <div style={{ color: "#9b7fd4", fontSize: 12, marginBottom: 12 }}>Enter the email you used to pay and we'll verify your payment.</div>
-          {lookupError && <div style={s.error}>⚠️ {lookupError}</div>}
-          <input style={s.input} type="email" placeholder="Email you paid with" value={lookupEmail} onChange={e => setLookupEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && handleEmailLookup()} />
-          <button style={{ ...s.btn, background: looking ? "#9b7fd4" : "#6C3FC5", marginTop: 0 }} disabled={looking} onClick={handleEmailLookup}>
-            {looking ? "Checking..." : "Verify My Payment →"}
-          </button>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 14px", marginBottom: 24 }}>
+          {PRO_FEATURES.map((f, i) => (
+            <div key={f} className="qk-in" style={{ animationDelay: `${0.1 + i * 0.05}s`, display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700 }}>
+              <span style={{ flex: "none", width: 20, height: 20, borderRadius: 7, background: QK.purple, color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>✓</span>{f}
+            </div>
+          ))}
         </div>
-
-        <button style={{ width: "100%", padding: "12px", background: "transparent", border: "none", color: "#9b7fd4", fontSize: 13, cursor: "pointer", marginTop: 16 }}
-          onClick={onBack}>← Back to home</button>
+        <button style={{ ...fs.btn, opacity: paying ? 0.8 : 1 }} disabled={paying} onClick={handleCheckout}>
+          {paying ? <><span className="qk-spin" /> &nbsp;Redirecting to Stripe…</> : "Subscribe for £99/month →"}
+        </button>
+        <div style={{ textAlign: "center", color: QK.muted, fontSize: 12, marginTop: 12, fontWeight: 700 }}>🔒 Secure payment by Stripe · Cancel anytime</div>
       </div>
-    </div>
+
+      {/* Already paid fallback */}
+      <div style={{ marginTop: 28, border: `2px solid ${showLookup ? QK.ink : QK.line}`, borderRadius: 20, background: "white", transition: "border-color .2s" }}>
+        <button onClick={() => setShowLookup(v => !v)} style={{ width: "100%", background: "none", border: "none", padding: "18px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontWeight: 800, fontSize: 15, color: QK.ink }}>
+          Already paid but got stuck?
+          <span style={{ width: 30, height: 30, borderRadius: 10, background: showLookup ? QK.lime : QK.soft, display: "flex", alignItems: "center", justifyContent: "center", transition: "transform .3s", transform: showLookup ? "rotate(45deg)" : "none", fontSize: 20 }}>+</span>
+        </button>
+        {showLookup && (
+          <div className="qk-in" style={{ padding: "0 20px 20px" }}>
+            <div style={{ color: QK.muted, fontSize: 13, marginBottom: 12 }}>Enter the email you paid with and we'll verify your payment.</div>
+            {lookupError && <div className="qk-shake" style={fs.error}>⚠️ {lookupError}</div>}
+            <input style={fs.input} type="email" placeholder="Email you paid with" value={lookupEmail} onChange={e => setLookupEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && handleEmailLookup()} />
+            <button style={{ ...fs.btnLime, opacity: looking ? 0.8 : 1 }} disabled={looking} onClick={handleEmailLookup}>
+              {looking ? <><span className="qk-spin" /> &nbsp;Checking…</> : "Verify my payment →"}
+            </button>
+          </div>
+        )}
+      </div>
+    </AuthShell>
   );
 }
+
+function strength(pw) {
+  let n = 0;
+  if (pw.length >= 6) n++;
+  if (pw.length >= 10) n++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) n++;
+  if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) n++;
+  return n;
+}
+const STRENGTH = [
+  { label: "Too short", color: QK.red },
+  { label: "Weak", color: QK.red },
+  { label: "Okay", color: QK.amber },
+  { label: "Good", color: QK.purple2 },
+  { label: "Strong", color: QK.green },
+];
 
 export default function AgencyRegister({ onAuth, onBack, onLogin }) {
   const params = new URLSearchParams(window.location.search);
@@ -182,60 +223,89 @@ export default function AgencyRegister({ onAuth, onBack, onLogin }) {
     setLoading(false);
   };
 
+  const pw = strength(password);
+  const checks = [
+    { ok: agencyName.trim().length >= 3, text: "Agency name" },
+    { ok: /\S+@\S+\.\S+/.test(email), text: "Email" },
+    { ok: password.length >= 6, text: "Password" },
+    { ok: !!confirmPassword && password === confirmPassword, text: "Passwords match" },
+  ];
+  const done = checks.filter(c => c.ok).length;
+
   return (
-    <div style={s.wrap}>
-      <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-      <div style={s.box}>
-        {onBack && (
-          <button onClick={onBack} style={{ background: "none", border: "none", color: "#6C3FC5", fontSize: 14, cursor: "pointer", padding: "0 0 16px 0", display: "flex", alignItems: "center", gap: 6 }}>
-            ← Back
-          </button>
-        )}
-        <div style={s.logo}>
-          <div style={s.logoIcon}>Q</div>
-          <span style={s.logoText}>Quikcare</span>
+    <AuthShell
+      headline={<>You're in.<br /><span style={{ color: QK.lime }}>Let's set up.</span></>}
+      sub="Create your agency account and get your personal apply link — it takes about a minute."
+      points={[
+        { icon: "✅", text: "Payment confirmed" },
+        { icon: "🏢", text: "Name your agency" },
+        { icon: "🔗", text: "Share your apply link" },
+      ]}
+    >
+      {onBack && <button onClick={onBack} style={fs.back}>← Back</button>}
+      <div className="qk-in">
+        <div className="qk-pop" style={{ display: "inline-flex", alignItems: "center", gap: 8, background: QK.lime, color: QK.ink, fontWeight: 800, fontSize: 13, padding: "8px 14px", borderRadius: 999, marginBottom: 18, border: `2px solid ${QK.ink}` }}>
+          ✓ Payment confirmed — {plan === "pro" ? "Quikcare Pro" : plan.charAt(0).toUpperCase() + plan.slice(1) + " plan"}
         </div>
-        <div style={s.paidBadge}>✅ Payment confirmed — {plan === "pro" ? "Quikcare Pro" : plan.charAt(0).toUpperCase() + plan.slice(1) + " plan"}</div>
-        <div style={s.title}>Create your agency account</div>
-        <div style={s.sub}>Set up your Quikcare recruitment platform</div>
+        <h2 style={fs.title}>Create your agency account</h2>
+        <div style={fs.sub}>Set up your Quikcare recruitment platform.</div>
+
+        {/* Progress */}
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ height: 8, background: QK.line, borderRadius: 99, overflow: "hidden" }}>
+            <div style={{ width: `${done / checks.length * 100}%`, height: "100%", background: done === checks.length ? QK.green : QK.purple, borderRadius: 99, transition: "width .4s cubic-bezier(.2,.7,.2,1), background .3s" }} />
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+            {checks.map(c => (
+              <span key={c.text} style={{ fontSize: 12, fontWeight: 800, padding: "5px 10px", borderRadius: 999, transition: "all .25s", background: c.ok ? QK.ink : QK.soft, color: c.ok ? QK.lime : QK.muted }}>{c.ok ? "✓ " : ""}{c.text}</span>
+            ))}
+          </div>
+        </div>
 
         {error && (
-          <div style={s.error}>
+          <div className="qk-shake" style={fs.error}>
             ⚠️ {error}
             {error.includes("already have") && (
               <div style={{ marginTop: 10 }}>
-                <button style={{ background: "#6C3FC5", border: "none", borderRadius: 6, padding: "8px 16px", color: "white", fontSize: 13, fontWeight: 600, cursor: "pointer" }} onClick={onLogin}>
-                  Log In to Your Account →
-                </button>
+                <button style={{ ...fs.btn, width: "auto", padding: "10px 16px", fontSize: 14 }} onClick={onLogin}>Log in to your account →</button>
               </div>
             )}
           </div>
         )}
 
-        <label style={s.label}>Agency Name</label>
-        <input style={s.input} placeholder="e.g. Sunrise Care" value={agencyName} onChange={e => setAgencyName(e.target.value)} />
+        <label style={fs.label}>Agency name</label>
+        <input style={fs.input} placeholder="e.g. Sunrise Care" value={agencyName} onChange={e => setAgencyName(e.target.value)} />
 
-        {slug.length >= 3 && (
-          <div style={s.slugPreview}>🔗 Your apply link: <strong>quikcare.co.uk/apply/{slug}</strong></div>
+        <div style={{ background: QK.ink, borderRadius: 14, padding: "14px 16px", marginTop: -6, marginBottom: 18, fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,.6)", wordBreak: "break-all", transition: "all .3s", opacity: slug.length >= 3 ? 1 : 0.55 }}>
+          🔗 quikcare.co.uk/apply/<span style={{ color: QK.lime }}>{slug.length >= 3 ? slug : "your-agency"}</span>
+        </div>
+
+        <label style={fs.label}>Email address</label>
+        <input style={fs.input} type="email" placeholder="admin@yourcare.co.uk" value={email} onChange={e => setEmail(e.target.value)} />
+
+        <label style={fs.label}>Password</label>
+        <PasswordInput placeholder="At least 6 characters" value={password} onChange={e => setPassword(e.target.value)} style={{ marginBottom: password ? 8 : 18 }} />
+        {password && (
+          <div style={{ marginBottom: 18 }}>
+            <div style={{ display: "flex", gap: 4 }}>
+              {[0, 1, 2, 3].map(k => <div key={k} style={{ flex: 1, height: 6, borderRadius: 9, background: k < pw ? STRENGTH[pw].color : QK.line, transition: "background .25s" }} />)}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 800, color: STRENGTH[pw].color, marginTop: 6 }}>{STRENGTH[pw].label}</div>
+          </div>
         )}
 
-        <label style={s.label}>Email Address</label>
-        <input style={s.input} type="email" placeholder="admin@yourcare.co.uk" value={email} onChange={e => setEmail(e.target.value)} />
+        <label style={fs.label}>Confirm password</label>
+        <PasswordInput placeholder="Repeat your password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} onKeyDown={e => e.key === "Enter" && handleRegister()}
+          style={confirmPassword ? { borderColor: password === confirmPassword ? QK.green : QK.red } : undefined} />
 
-        <label style={s.label}>Password</label>
-        <input style={s.input} type="password" placeholder="At least 6 characters" value={password} onChange={e => setPassword(e.target.value)} />
-
-        <label style={s.label}>Confirm Password</label>
-        <input style={s.input} type="password" placeholder="Repeat your password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} onKeyDown={e => e.key === "Enter" && handleRegister()} />
-
-        <button style={{ ...s.btn, opacity: loading ? 0.6 : 1 }} disabled={loading} onClick={handleRegister}>
-          {loading ? "Creating account..." : "Create Agency Account →"}
+        <button style={{ ...(done === checks.length ? fs.btnLime : fs.btn), opacity: loading ? 0.8 : 1 }} disabled={loading} onClick={handleRegister}>
+          {loading ? <><span className="qk-spin" /> &nbsp;Creating account…</> : "Create agency account →"}
         </button>
 
-        <div style={s.footer}>
-          Already have an account? <button style={s.link} onClick={onLogin}>Log in</button>
+        <div style={{ marginTop: 22, textAlign: "center", color: QK.muted, fontSize: 14 }}>
+          Already have an account? <button style={fs.link} onClick={onLogin}>Log in</button>
         </div>
       </div>
-    </div>
+    </AuthShell>
   );
 }

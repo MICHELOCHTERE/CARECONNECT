@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { db } from "./firebase";
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, orderBy, query, where } from "firebase/firestore";
 import ReferencesPanel from "./ReferencesPanel";
+import { QK, QkGlobal, Logo, CountUp } from "./qkTheme";
 
 function normalize(d) {
   if (d.firstName) return d; // old flat format — pass through unchanged
@@ -120,67 +121,67 @@ function normalize(d) {
 }
 
 const STATUS_COLORS = {
-  pending:   { bg: "#f5f0ff", text: "#6C3FC5", border: "#c5b3e8" },
-  submitted: { bg: "#f5f0ff", text: "#6C3FC5", border: "#c5b3e8" },
-  approved:  { bg: "#e8f5eb", text: "#1a7a3a", border: "#a3d9b1" },
-  rejected:  { bg: "#fff0f0", text: "#cc0000", border: "#ffb3b3" },
+  pending:   { bg: "#F4F2F8", text: "#4B4560", border: "#E4E0EC" },
+  submitted: { bg: "#F4F2F8", text: "#4B4560", border: "#E4E0EC" },
+  approved:  { bg: "#EAF7EF", text: "#17663A", border: "#CDEBD8" },
+  rejected:  { bg: "#FDF0F0", text: "#A12C2C", border: "#F3D3D3" },
 };
 const STATUS_LABELS = {
-  pending:   "⏳ Pending",
-  submitted: "⏳ Pending",
-  approved:  "✅ Approved",
-  rejected:  "❌ Rejected",
+  pending:   "Pending",
+  submitted: "Pending",
+  approved:  "Approved",
+  rejected:  "Rejected",
 };
 
 const s = {
-  app: { minHeight: "100vh", background: "#f8f5ff", color: "#1a1a2e", fontFamily: "'DM Sans', sans-serif" },
-  header: { background: "#ffffff", borderBottom: "1px solid #e8e0f5", padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 100 },
+  app: { minHeight: "100vh", background: QK.paper, color: QK.ink, fontFamily: QK.body },
+  header: { background: QK.ink, padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 100, gap: 12, flexWrap: "wrap" },
   logo: { display: "flex", alignItems: "center", gap: 10 },
-  logoIcon: { width: 36, height: 36, borderRadius: 10, background: "#6C3FC5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 700, color: "white", fontFamily: "serif" },
-  logoText: { color: "#6C3FC5", fontSize: 18, fontFamily: "'DM Serif Display', serif" },
-  headerRight: { display: "flex", alignItems: "center", gap: 12 },
-  agencyBadge: { background: "#f0ebff", border: "1px solid #c5b3e8", borderRadius: 6, padding: "4px 10px", fontSize: 11, color: "#6C3FC5", fontWeight: 600 },
-  logoutBtn: { background: "none", border: "1px solid #c5b3e8", borderRadius: 6, padding: "4px 12px", color: "#9b7fd4", fontSize: 12, cursor: "pointer" },
-  trainingBtn: { background: "#6C3FC5", border: "none", borderRadius: 6, padding: "6px 14px", color: "white", fontSize: 12, fontWeight: 600, cursor: "pointer" },
-  tabRow: { display: "flex", gap: 4, padding: "0 24px", borderBottom: "1px solid #e8e0f5", background: "#ffffff" },
-  tab: (active) => ({ padding: "12px 18px", fontSize: 13, fontWeight: active ? 700 : 400, color: active ? "#6C3FC5" : "#9b7fd4", borderBottom: active ? "2px solid #6C3FC5" : "2px solid transparent", background: "none", border: "none", cursor: "pointer" }),
-  container: { maxWidth: 1100, margin: "0 auto", padding: "24px 16px" },
-  statsRow: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 },
-  statCard: (color) => ({ background: "#ffffff", borderRadius: 12, padding: "16px 20px", borderLeft: `3px solid ${color}` }),
-  statNum: (color) => ({ fontSize: 28, fontWeight: 700, color, fontFamily: "'DM Serif Display', serif" }),
-  statLabel: { fontSize: 11, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.08em", marginTop: 2 },
-  applyLink: { background: "#ffffff", border: "1px solid #e8e0f5", borderRadius: 12, padding: "16px 20px", marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between" },
-  applyLinkText: { color: "#6C3FC5", fontSize: 14, fontWeight: 600 },
-  copyBtn: { padding: "8px 16px", background: "#6C3FC5", border: "none", borderRadius: 8, color: "white", fontSize: 13, cursor: "pointer" },
-  toolbar: { display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap", alignItems: "center" },
-  searchInput: { flex: 1, minWidth: 200, background: "#ffffff", border: "1px solid #e8e0f5", borderRadius: 8, padding: "10px 16px", color: "#1a1a2e", fontSize: 14, outline: "none" },
-  filterBtn: (active) => ({ padding: "9px 14px", borderRadius: 8, border: `1px solid ${active ? "#6C3FC5" : "#e8e0f5"}`, background: active ? "#f0ebff" : "transparent", color: active ? "#6C3FC5" : "#9b7fd4", fontSize: 12, cursor: "pointer", fontWeight: active ? 600 : 400 }),
-  exportBtn: { padding: "9px 16px", borderRadius: 8, border: "1px solid #e8e0f5", background: "transparent", color: "#9b7fd4", fontSize: 12, cursor: "pointer" },
-  table: { width: "100%", borderCollapse: "collapse" },
-  th: { textAlign: "left", padding: "10px 16px", fontSize: 11, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.08em", borderBottom: "1px solid #e8e0f5", fontWeight: 600 },
-  td: { padding: "14px 16px", fontSize: 14, borderBottom: "1px solid #f0ebff", color: "#1a1a2e" },
-  tdSub: { fontSize: 12, color: "#9b7fd4", marginTop: 2 },
-  statusPill: (status) => ({ display: "inline-block", padding: "4px 10px", borderRadius: 999, fontSize: 11, fontWeight: 600, background: STATUS_COLORS[status]?.bg, color: STATUS_COLORS[status]?.text, border: `1px solid ${STATUS_COLORS[status]?.border}` }),
-  modal: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "24px 16px", overflowY: "auto" },
-  modalBox: { background: "#ffffff", border: "1px solid #e8e0f5", borderRadius: 16, width: "100%", maxWidth: 640, overflow: "hidden", marginBottom: 24 },
-  modalHeader: { background: "#f8f5ff", padding: "20px 24px", borderBottom: "1px solid #e8e0f5", display: "flex", justifyContent: "space-between", alignItems: "flex-start" },
-  modalTitle: { fontFamily: "'DM Serif Display', serif", fontSize: 22, color: "#1a1a2e" },
-  closeBtn: { background: "none", border: "none", color: "#9b7fd4", fontSize: 22, cursor: "pointer" },
-  modalBody: { padding: 24 },
-  section: { marginBottom: 20 },
-  sectionTitle: { fontSize: 11, color: "#6C3FC5", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10, paddingBottom: 6, borderBottom: "1px solid #e8e0f5" },
-  detailGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 },
-  detailItem: { background: "#f8f5ff", borderRadius: 8, padding: "10px 14px" },
-  detailLabel: { fontSize: 10, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 3 },
-  detailValue: { fontSize: 13, color: "#1a1a2e" },
+  logoIcon: { width: 36, height: 36, borderRadius: 10, background: QK.lime, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 800, color: QK.ink },
+  logoText: { color: "white", fontSize: 20, fontFamily: QK.display, fontWeight: 800 },
+  headerRight: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" },
+  agencyBadge: { background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.15)", borderRadius: 12, padding: "7px 12px", fontSize: 13, color: "white", fontWeight: 700 },
+  logoutBtn: { background: "transparent", border: "2px solid rgba(255,255,255,.3)", borderRadius: 12, padding: "7px 14px", color: "white", fontSize: 13, fontWeight: 800, cursor: "pointer" },
+  trainingBtn: { background: "white", border: "none", borderRadius: 12, padding: "9px 16px", color: QK.ink, fontSize: 13, fontWeight: 800, cursor: "pointer" },
+  tabRow: { display: "flex", gap: 8, padding: "14px 28px", background: QK.ink, borderTop: "1px solid rgba(255,255,255,.08)", overflowX: "auto" },
+  tab: (active) => ({ padding: "11px 20px", fontSize: 14, fontWeight: 800, whiteSpace: "nowrap", color: active ? QK.ink : "rgba(255,255,255,.65)", background: active ? "white" : "transparent", border: `2px solid ${active ? "white" : "rgba(255,255,255,.12)"}`, borderRadius: 14, cursor: "pointer" }),
+  container: { maxWidth: 1180, margin: "0 auto", padding: "32px 20px 60px" },
+  statsRow: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 16, marginBottom: 28 },
+  statCard: (color, active) => ({ background: active ? QK.ink : "#fff", borderRadius: 20, padding: "22px 24px", border: `2px solid ${active ? QK.ink : QK.line}`, boxShadow: "none", cursor: "pointer", textAlign: "left", width: "100%", position: "relative", overflow: "hidden" }),
+  statNum: (color, active) => ({ fontSize: 52, lineHeight: 1, fontWeight: 800, color: active ? "white" : QK.ink, fontFamily: QK.display, letterSpacing: "-.03em" }),
+  statLabel: { fontSize: 13, color: QK.muted, fontWeight: 800, marginTop: 8 },
+  applyLink: { background: "#ffffff", border: `1px solid ${QK.line}`, borderRadius: 12, padding: "16px 20px", marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between" },
+  applyLinkText: { color: QK.purple, fontSize: 14, fontWeight: 600 },
+  copyBtn: { padding: "11px 18px", background: QK.ink, border: "none", borderRadius: 12, color: "white", fontSize: 14, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" },
+  toolbar: { display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap", alignItems: "center" },
+  searchInput: { flex: 1, minWidth: 220, background: "#ffffff", border: `2px solid ${QK.line}`, borderRadius: 14, padding: "14px 18px", color: QK.ink, fontSize: 15, outline: "none" },
+  filterBtn: (active) => ({ padding: "12px 16px", borderRadius: 14, border: `2px solid ${active ? QK.ink : QK.line}`, background: active ? QK.ink : "#fff", color: active ? "white" : QK.ink, fontSize: 13, cursor: "pointer", fontWeight: 800 }),
+  exportBtn: { padding: "12px 18px", borderRadius: 14, border: `2px solid ${QK.line}`, background: "#fff", color: QK.ink, fontSize: 13, fontWeight: 800, cursor: "pointer" },
+  table: { width: "100%", borderCollapse: "collapse", minWidth: 760 },
+  th: { textAlign: "left", padding: "14px 20px", fontSize: 12, color: QK.muted, textTransform: "uppercase", letterSpacing: "0.1em", borderBottom: `2px solid ${QK.line}`, fontWeight: 800 },
+  td: { padding: "16px 20px", fontSize: 14, borderBottom: `1px solid ${QK.line}`, color: QK.ink },
+  tdSub: { fontSize: 12, color: QK.muted, marginTop: 3 },
+  statusPill: (status) => ({ display: "inline-block", padding: "6px 12px", borderRadius: 999, fontSize: 12, fontWeight: 800, background: STATUS_COLORS[status]?.bg, color: STATUS_COLORS[status]?.text, border: `2px solid ${STATUS_COLORS[status]?.border}`, whiteSpace: "nowrap" }),
+  modal: { position: "fixed", inset: 0, background: "rgba(14,8,32,0.7)", backdropFilter: "blur(6px)", zIndex: 200, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "32px 16px", overflowY: "auto" },
+  modalBox: { background: "#ffffff", border: "none", borderRadius: 24, width: "100%", maxWidth: 680, overflow: "hidden", marginBottom: 24, boxShadow: "0 30px 80px rgba(14,8,32,.35)" },
+  modalHeader: { background: QK.ink, color: "white", padding: "24px 28px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" },
+  modalTitle: { fontFamily: QK.display, fontWeight: 800, letterSpacing: "-.03em", fontSize: 30, color: "white", lineHeight: 1.05 },
+  closeBtn: { background: "rgba(255,255,255,.1)", border: "none", color: "white", fontSize: 20, cursor: "pointer", width: 40, height: 40, borderRadius: 12 },
+  modalBody: { padding: 28 },
+  section: { marginBottom: 24 },
+  sectionTitle: { fontSize: 13, color: QK.muted, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 12, paddingBottom: 8, borderBottom: `2px solid ${QK.line}` },
+  detailGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 },
+  detailItem: { background: "#F8F7FB", border: "none", borderRadius: 12, padding: "12px 14px" },
+  detailLabel: { fontSize: 11, color: QK.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4, fontWeight: 800 },
+  detailValue: { fontSize: 14, color: QK.ink, fontWeight: 600 },
   tagRow: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  tag: { padding: "4px 10px", borderRadius: 999, background: "#f0ebff", border: "1px solid #e8e0f5", fontSize: 12, color: "#6C3FC5" },
-  actionRow: { display: "flex", gap: 10, padding: "16px 24px", borderTop: "1px solid #e8e0f5", background: "#f8f5ff" },
-  approveBtn: { flex: 1, padding: "12px", borderRadius: 8, border: "none", background: "#6C3FC5", color: "white", fontSize: 14, fontWeight: 700, cursor: "pointer" },
-  rejectBtn: { flex: 1, padding: "12px", borderRadius: 8, border: "1px solid #ffb3b3", background: "#fff0f0", color: "#cc0000", fontSize: 14, fontWeight: 600, cursor: "pointer" },
-  pdfBtn: { padding: "12px 16px", borderRadius: 8, border: "1px solid #c5b3e8", background: "#f0ebff", color: "#6C3FC5", fontSize: 14, cursor: "pointer" },
-  loading: { textAlign: "center", padding: "60px 20px", color: "#9b7fd4", fontSize: 14 },
-  empty: { textAlign: "center", padding: "60px 20px", color: "#9b7fd4", fontSize: 14 },
+  tag: { padding: "6px 12px", borderRadius: 999, background: "#F4F2F8", border: "none", fontSize: 12, fontWeight: 700, color: QK.ink },
+  actionRow: { display: "flex", gap: 10, padding: "18px 28px", borderTop: `2px solid ${QK.line}`, background: QK.paper, flexWrap: "wrap" },
+  approveBtn: { flex: 1, padding: "15px", borderRadius: 14, border: "none", background: QK.purple, color: "white", fontSize: 15, fontWeight: 800, cursor: "pointer", minWidth: 120 },
+  rejectBtn: { flex: 1, padding: "15px", borderRadius: 14, border: `2px solid ${QK.line}`, background: "#fff", color: "#A12C2C", fontSize: 15, fontWeight: 800, cursor: "pointer", minWidth: 120 },
+  pdfBtn: { padding: "15px 18px", borderRadius: 14, border: `2px solid ${QK.line}`, background: "#fff", color: QK.ink, fontSize: 15, fontWeight: 800, cursor: "pointer" },
+  loading: { textAlign: "center", padding: "70px 20px", color: QK.muted, fontSize: 15, fontWeight: 700 },
+  empty: { textAlign: "center", padding: "70px 20px", color: QK.muted, fontSize: 15 },
 };
 
 function DetailItem({ label, value }) {
@@ -389,7 +390,7 @@ function Modal({ app, agency, onClose, onApprove, onReject, onDelete }) {
   };
   return (
     <div style={s.modal} onClick={onClose}>
-      <div style={s.modalBox} onClick={e => e.stopPropagation()}>
+      <div className="qk-pop" style={s.modalBox} onClick={e => e.stopPropagation()}>
         <div style={s.modalHeader}>
           <div>
             <div style={s.modalTitle}>{app.firstName} {app.lastName}</div>
@@ -1033,6 +1034,7 @@ export default function AgencyDashboard({ agency, onLogout }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("applications");
+  const [toast, setToast] = useState(null);
 
   const applyLink = `quikcare.co.uk/apply/${agency.slug}`;
 
@@ -1049,9 +1051,14 @@ export default function AgencyDashboard({ agency, onLogout }) {
     return () => unsub();
   }, [agency.slug]);
 
+  const showToast = (text, tone) => { setToast({ text, tone, id: Date.now() }); setTimeout(() => setToast(null), 2800); };
+
   const updateStatus = async (id, status) => {
     try {
       await updateDoc(doc(db, "applications", id), { status });
+      const who = applications.find(a => a.id === id);
+      const name = who ? `${who.firstName || ""} ${who.lastName || ""}`.trim() : "Applicant";
+      showToast(status === "approved" ? `✅ ${name} approved` : `${name} marked as rejected`, status);
       // Send email notification if emailjs is available
       if (window.emailjs) {
         const app = applications.find(a => a.id === id);
@@ -1099,92 +1106,107 @@ export default function AgencyDashboard({ agency, onLogout }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const TAB_LIST = [["applications", "📁 Applications"], ["references", "⭐ References"], ["compliance", "✅ Compliance"]];
+  const STAT_CARDS = [
+    { key: "all", label: "Total applications", value: stats.total, color: QK.ink },
+    { key: "pending", label: "Pending review", value: stats.pending, color: QK.purple },
+    { key: "approved", label: "Approved", value: stats.approved, color: QK.green },
+    { key: "rejected", label: "Rejected", value: stats.rejected, color: QK.red },
+  ];
+  const SHARE = [
+    { label: "WhatsApp", icon: "📱", bg: "#25D366", href: `https://wa.me/?text=${encodeURIComponent("Hi! We're hiring care workers. Apply to join our team here: https://" + applyLink)}`, blank: true },
+    { label: "Email", icon: "📧", bg: QK.purple, href: `mailto:?subject=Apply to join our care team&body=Hi,%0D%0A%0D%0AWe are currently recruiting care workers. Please apply using the link below:%0D%0A%0D%0Ahttps://${applyLink}%0D%0A%0D%0AKind regards,%0D%0A${agency.agencyName}` },
+    { label: "Facebook", icon: "📘", bg: "#1877F2", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent("https://" + applyLink)}`, blank: true },
+    { label: "LinkedIn", icon: "💼", bg: "#0A66C2", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent("https://" + applyLink)}`, blank: true },
+  ];
+
   return (
-    <div style={s.app}>
-      <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <div className="qkx" style={s.app}>
+      <QkGlobal />
       <div style={s.header}>
-        <div style={s.logo}>
-          <div style={s.logoIcon}>Q</div>
-          <span style={s.logoText}>Quikcare</span>
-        </div>
+        <Logo dark size={34} />
         <div style={s.headerRight}>
-          <span style={s.agencyBadge}>{agency.agencyName}</span>
+          <span style={s.agencyBadge}>🏢 {agency.agencyName}</span>
           <button style={s.trainingBtn} onClick={() => { window.history.pushState({}, '', '/training'); window.dispatchEvent(new PopStateEvent('popstate', { state: {} })); }}>📋 Training Matrix</button>
-          <button style={s.logoutBtn} onClick={onLogout}>Sign Out</button>
+          <button style={s.logoutBtn} onClick={onLogout}>Sign out</button>
         </div>
       </div>
 
-      {/* Tab Bar */}
-      <div style={s.tabRow}>
-        <button style={s.tab(activeTab === "applications")} onClick={() => setActiveTab("applications")}>📁 Applications</button>
-        <button style={s.tab(activeTab === "references")} onClick={() => setActiveTab("references")}>⭐ References</button>
-        <button style={s.tab(activeTab === "compliance")} onClick={() => setActiveTab("compliance")}>✅ Compliance</button>
+      {/* Welcome + tabs */}
+      <div style={{ background: QK.ink, color: "white", padding: "26px 28px 0", position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "relative", maxWidth: 1180, margin: "0 auto" }}>
+          <div style={{ color: "rgba(255,255,255,.55)", fontWeight: 800, fontSize: 13, letterSpacing: ".12em", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 8 }}><span className="qk-dot" style={{ background: "#3DDC84" }} /> Live dashboard</div>
+          <h1 className="qk-h qk-in" style={{ fontSize: "clamp(32px,5vw,56px)", lineHeight: 1, margin: "8px 0 4px" }}>{greeting}, {agency.agencyName}.</h1>
+          <div className="qk-in2" style={{ color: "rgba(255,255,255,.65)", fontSize: 16 }}>
+            {stats.pending > 0 ? <>You have <b style={{ color: "white" }}>{stats.pending}</b> application{stats.pending === 1 ? "" : "s"} waiting for review.</> : "You're all caught up. Share your link to get more applicants."}
+          </div>
+        </div>
+        <div style={{ ...s.tabRow, padding: "22px 0 18px", maxWidth: 1180, margin: "0 auto", position: "relative", borderTop: "none" }}>
+          {TAB_LIST.map(([key, label]) => (
+            <button key={key} style={s.tab(activeTab === key)} onClick={() => setActiveTab(key)}>{label}</button>
+          ))}
+        </div>
       </div>
 
-      {activeTab === "references" && <ReferencesPanel agency={agency} applications={applications} />}
-      {activeTab === "compliance" && <CompliancePanel agency={agency} applications={applications} />}
+      {activeTab === "references" && <div className="qk-in"><ReferencesPanel agency={agency} applications={applications} /></div>}
+      {activeTab === "compliance" && <div className="qk-in"><CompliancePanel agency={agency} applications={applications} /></div>}
 
       {activeTab === "applications" && <>
       {error && (
-        <div style={{ background: "#fff0f0", border: "1px solid #ffb3b3", borderRadius: 10, margin: "24px auto", maxWidth: 1100, padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="qk-shake" style={{ background: "#FFF1F0", border: "2px solid #FFB4AE", borderRadius: 18, margin: "24px auto 0", maxWidth: 1140, padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
-            <div style={{ color: "#cc0000", fontWeight: 700, fontSize: 14, marginBottom: 4 }}>⚠️ Something went wrong</div>
-            <div style={{ color: "#cc0000", fontSize: 13 }}>{error}</div>
+            <div style={{ color: "#B42318", fontWeight: 800, fontSize: 15, marginBottom: 4 }}>⚠️ Something went wrong</div>
+            <div style={{ color: "#B42318", fontSize: 13 }}>{error}</div>
             {error.includes("index") && (
-              <div style={{ color: "#9b7fd4", fontSize: 12, marginTop: 6 }}>
+              <div style={{ color: QK.muted, fontSize: 12, marginTop: 6 }}>
                 💡 A Firestore index may still be building — wait 1–2 minutes and refresh.
               </div>
             )}
           </div>
-          <button onClick={() => { setError(null); setLoading(true); }} style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid #ffb3b3", background: "white", color: "#cc0000", fontSize: 13, cursor: "pointer" }}>
+          <button onClick={() => { setError(null); setLoading(true); }} style={{ padding: "10px 16px", borderRadius: 12, border: `2px solid ${QK.red}`, background: "white", color: QK.red, fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
             Retry
           </button>
         </div>
       )}
 
       <div style={s.container}>
-        {/* Share Your Link Section */}
-        <div style={{ background: "#ffffff", border: "1px solid #e8e0f5", borderRadius: 12, padding: "20px", marginBottom: 20 }}>
-          <div style={{ fontSize: 11, color: "#9b7fd4", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>📤 Share Your Application Link</div>
-
-          <div style={{ background: "#f8f5ff", border: "1px solid #e8e0f5", borderRadius: 8, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-            <div style={{ color: "#6C3FC5", fontSize: 14, fontWeight: 600 }}>🔗 https://{applyLink}</div>
-            <button style={s.copyBtn} onClick={copyLink}>{copied ? "✓ Copied!" : "Copy Link"}</button>
-          </div>
-
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-            <a href={`https://wa.me/?text=${encodeURIComponent("Hi! We're hiring care workers. Apply to join our team here: https://" + applyLink)}`}
-              target="_blank" rel="noreferrer"
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "#25D366", borderRadius: 8, color: "white", fontSize: 13, fontWeight: 600, textDecoration: "none" }}>
-              📱 WhatsApp
-            </a>
-            <a href={`mailto:?subject=Apply to join our care team&body=Hi,%0D%0A%0D%0AWe are currently recruiting care workers. Please apply using the link below:%0D%0A%0D%0Ahttps://${applyLink}%0D%0A%0D%0AKind regards,%0D%0A${agency.agencyName}`}
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "#6C3FC5", borderRadius: 8, color: "white", fontSize: 13, fontWeight: 600, textDecoration: "none" }}>
-              📧 Email
-            </a>
-            <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent("https://" + applyLink)}`}
-              target="_blank" rel="noreferrer"
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "#1877F2", borderRadius: 8, color: "white", fontSize: 13, fontWeight: 600, textDecoration: "none" }}>
-              📘 Facebook
-            </a>
-            <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent("https://" + applyLink)}`}
-              target="_blank" rel="noreferrer"
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "#0A66C2", borderRadius: 8, color: "white", fontSize: 13, fontWeight: 600, textDecoration: "none" }}>
-              💼 LinkedIn
-            </a>
-          </div>
-
+        {/* Stats — click to filter */}
+        <div style={s.statsRow}>
+          {STAT_CARDS.map((c, i) => {
+            const active = filter === c.key;
+            return (
+              <button key={c.key} className="qk-in" style={{ ...s.statCard(c.color, active), animationDelay: `${i * 0.06}s`, fontFamily: "inherit" }} onClick={() => setFilter(c.key)}>
+                <div className="qk-statnum" style={s.statNum(c.color, active)}><CountUp value={c.value} /></div>
+                <div style={{ ...s.statLabel, color: active ? "rgba(255,255,255,.7)" : QK.muted }}>{c.label}</div>
+                <div style={{ position: "absolute", top: 16, right: 18, fontSize: 11, fontWeight: 800, color: active ? "rgba(255,255,255,.6)" : QK.muted, opacity: active ? 1 : 0.5 }}>{active ? "SHOWING" : "FILTER"}</div>
+              </button>
+            );
+          })}
         </div>
 
-        <div style={s.statsRow}>
-          <div style={s.statCard("#6C3FC5")}><div style={s.statNum("#6C3FC5")}>{stats.total}</div><div style={s.statLabel}>Total Applications</div></div>
-          <div style={s.statCard("#f59e0b")}><div style={s.statNum("#f59e0b")}>{stats.pending}</div><div style={s.statLabel}>Pending Review</div></div>
-          <div style={s.statCard("#1a7a3a")}><div style={s.statNum("#1a7a3a")}>{stats.approved}</div><div style={s.statLabel}>Approved</div></div>
-          <div style={s.statCard("#cc0000")}><div style={s.statNum("#cc0000")}>{stats.rejected}</div><div style={s.statLabel}>Rejected</div></div>
+        {/* Share your link */}
+        <div className="qk-in2" style={{ background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 20, padding: 22, marginBottom: 28 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="qk-h" style={{ fontSize: 20, marginBottom: 6 }}>Your application link</div>
+              <div style={{ color: QK.muted, fontSize: 15, fontWeight: 600, wordBreak: "break-all" }}>https://quikcare.co.uk/apply/<span style={{ color: QK.ink, fontWeight: 800 }}>{agency.slug}</span></div>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button style={{ ...s.copyBtn, ...(copied ? { background: QK.purple } : {}) }} onClick={copyLink}>{copied ? "✓ Copied" : "Copy link"}</button>
+              {SHARE.map(x => (
+                <a key={x.label} href={x.href} {...(x.blank ? { target: "_blank", rel: "noreferrer" } : {})}
+                  style={{ display: "flex", alignItems: "center", padding: "10px 14px", background: "#fff", borderRadius: 12, color: QK.ink, fontSize: 14, fontWeight: 700, textDecoration: "none", border: `2px solid ${QK.line}` }}>
+                  {x.label}
+                </a>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div style={s.toolbar}>
-          <input style={s.searchInput} placeholder="🔍  Search by name, email or postcode..." value={search} onChange={e => setSearch(e.target.value)} />
+          <input style={s.searchInput} placeholder="🔍  Search by name, email or postcode…" value={search} onChange={e => setSearch(e.target.value)} />
           {["all", "pending", "approved", "rejected"].map(f => (
             <button key={f} style={s.filterBtn(filter === f)} onClick={() => setFilter(f)}>
               {f === "all" ? "All" : STATUS_LABELS[f]}
@@ -1193,41 +1215,64 @@ export default function AgencyDashboard({ agency, onLogout }) {
           <button style={s.exportBtn} onClick={() => exportCSV(filtered)}>⬇ Export CSV</button>
         </div>
 
-        <div style={{ background: "#ffffff", border: "1px solid #e8e0f5", borderRadius: 12, overflow: "hidden" }}>
-          {loading ? <div style={s.loading}>Loading applications...</div> : (
+        <div style={{ background: "#ffffff", border: `2px solid ${QK.line}`, borderRadius: 20, overflow: "hidden" }}>
+          {loading ? <div style={s.loading}><span className="qk-spin" style={{ color: QK.purple, marginRight: 10 }} />Loading applications…</div> : (
+            <div className="qk-table-wrap">
             <table style={s.table}>
               <thead>
-                <tr style={{ background: "#f8f5ff" }}>
-                  {["Applicant", "Location", "Experience", "DBS", "Applied", "Status"].map(h => <th key={h} style={s.th}>{h}</th>)}
+                <tr style={{ background: QK.paper }}>
+                  {["Applicant", "Location", "Experience", "DBS", "Applied", "Status", ""].map(h => <th key={h} style={s.th}>{h}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 ? (
-                  <tr><td colSpan={6} style={s.empty}>
-                    {applications.length === 0 ? `No applications yet — share your link: https://${applyLink}` : "No applications match your filter"}
+                  <tr><td colSpan={7} style={s.empty}>
+                    <div style={{ fontSize: 44, marginBottom: 10 }}>{applications.length === 0 ? "📭" : "🔍"}</div>
+                    <div className="qk-h" style={{ fontSize: 22, color: QK.ink, marginBottom: 6 }}>{applications.length === 0 ? "No applications yet" : "Nothing matches that"}</div>
+                    {applications.length === 0 ? <>Share your link to start receiving applications: <b style={{ color: QK.ink }}>https://{applyLink}</b></> : "Try a different search or filter."}
                   </td></tr>
-                ) : filtered.map(app => (
-                  <tr key={app.id} style={{ background: hoveredRow === app.id ? "#f8f5ff" : "transparent", cursor: "pointer", transition: "background 0.15s" }}
+                ) : filtered.map((app, i) => {
+                  const hov = hoveredRow === app.id;
+                  return (
+                  <tr key={app.id} className="qk-in" style={{ animationDelay: `${Math.min(i, 10) * 0.03}s`, background: hov ? "#F8F7FB" : "transparent", cursor: "pointer", transition: "background 0.15s" }}
                     onClick={() => setSelected(app)} onMouseEnter={() => setHoveredRow(app.id)} onMouseLeave={() => setHoveredRow(null)}>
-                    <td style={s.td}><div style={{ fontWeight: 600 }}>{app.firstName} {app.lastName}</div><div style={s.tdSub}>{app.email}</div></td>
-                    <td style={s.td}><div>{app.postcode}</div><div style={s.tdSub}>{app.driving === "Yes" ? "🚗 Driver" : "No car"}</div></td>
+                    <td style={s.td}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <div style={{ flex: "none", width: 40, height: 40, borderRadius: 13, background: hov ? QK.purple : "#EEEBF5", color: hov ? "white" : QK.ink, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 15, transition: "all .2s" }}>
+                          {(app.firstName || "?")[0]}{(app.lastName || "")[0] || ""}
+                        </div>
+                        <div><div style={{ fontWeight: 800 }}>{app.firstName} {app.lastName}</div><div style={s.tdSub}>{app.email}</div></div>
+                      </div>
+                    </td>
+                    <td style={s.td}><div style={{ fontWeight: 700 }}>{app.postcode}</div><div style={s.tdSub}>{app.driving === "Yes" ? "🚗 Driver" : "No car"}</div></td>
                     <td style={s.td}><div>{app.years}</div><div style={s.tdSub}>{app.quals?.[0]}</div></td>
                     <td style={s.td}><div>{app.hasDbs}</div><div style={s.tdSub}>{app.updateService === "Yes" ? "Update Service ✓" : ""}</div></td>
                     <td style={s.td}>{app.appliedAt}</td>
                     <td style={s.td}><span style={s.statusPill(app.status)}>{STATUS_LABELS[app.status]}</span></td>
+                    <td style={{ ...s.td, textAlign: "right" }}><span style={{ display: "inline-flex", width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", fontWeight: 800, background: hov ? QK.ink : "transparent", color: hov ? "white" : QK.muted, transition: "all .2s", transform: hov ? "translateX(4px)" : "none" }}>→</span></td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
-        <div style={{ marginTop: 10, fontSize: 12, color: "#9b7fd4" }}>
-          {!loading && `Showing ${filtered.length} of ${applications.length} applications · Updates in real time`}
+        <div style={{ marginTop: 14, fontSize: 13, color: QK.muted, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
+          {!loading && <><span className="qk-dot" style={{ background: "#3DDC84" }} /> Showing {filtered.length} of {applications.length} applications · updates in real time</>}
         </div>
       </div>
 
       <Modal app={selected} agency={agency} onClose={() => setSelected(null)} onApprove={(id) => updateStatus(id, "approved")} onReject={(id) => updateStatus(id, "rejected")} onDelete={deleteApplication} />
       </>}
+
+      {toast && (
+        <div style={{ position: "fixed", bottom: 28, left: 0, right: 0, display: "flex", justifyContent: "center", zIndex: 500, pointerEvents: "none" }}>
+        <div key={toast.id} className="qk-pop" style={{ background: QK.ink, color: "white", padding: "16px 24px", borderRadius: 16, fontWeight: 800, fontSize: 15, border: "none", boxShadow: "0 20px 50px rgba(14,8,32,.35)" }}>
+          {toast.text}
+        </div>
+        </div>
+      )}
     </div>
   );
 }

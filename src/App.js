@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { db, storage } from "./firebase";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { QK, QkGlobal, Logo, Confetti } from "./qkTheme";
 
 const CARE_SETTINGS = ["Residential Care Home","Nursing Home","Domiciliary / Home Care","Supported Living","Day Care Centre","Respite Care","Hospital / Clinical Setting","Mental Health Setting","Learning Disabilities Setting","Palliative / End of Life Care","Rehabilitation Unit","Community Care"];
 const CLIENT_GROUPS = ["Older Adults (65+)","Adults with Physical Disabilities","Adults with Learning Disabilities","Adults with Mental Health Conditions","Adults with Dementia / Alzheimer's","Children & Young People","Adults with Autism","Adults with Acquired Brain Injury","Adults with Sensory Impairments","Individuals with Substance Misuse Issues","Individuals with Complex Needs","End of Life / Palliative Clients"];
@@ -12,41 +13,44 @@ const NATIONALITIES = ["British","Irish","Afghan","Albanian","Algerian","America
 const RELIGIONS = ["Prefer not to say","Christian","Muslim","Hindu","Sikh","Buddhist","Jewish","No religion","Other"];
 const RTW_OPTIONS = ["British or Irish Citizen","EU Settled Status","EU Pre-Settled Status","Indefinite Leave to Remain","Limited Leave to Remain (with right to work)","Student Visa (with work permission)","Skilled Worker Visa","Other visa with right to work"];
 
+const STEP_NAMES = ["Personal", "Equal opps", "Education", "Employment", "Experience", "Health", "Right to work", "DBS", "References", "Bank", "Declaration"];
+const STEP_ICONS = ["👤", "🤝", "🎓", "💼", "❤️", "🩺", "🛂", "🛡️", "⭐", "🏦", "✍️"];
+
 const s = {
-  wrap: { minHeight: "100vh", background: "#f8f5ff", fontFamily: "'DM Sans', sans-serif" },
-  header: { background: "#fff", borderBottom: "1px solid #e8e0f5", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 100 },
+  wrap: { minHeight: "100vh", background: QK.paper, fontFamily: QK.body, color: QK.ink },
+  header: { background: QK.ink, padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 100 },
   logo: { display: "flex", alignItems: "center", gap: 10 },
-  logoIcon: { width: 36, height: 36, borderRadius: 10, background: "#6C3FC5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 700, color: "white", fontFamily: "serif" },
-  logoText: { color: "#6C3FC5", fontSize: 18, fontFamily: "'DM Serif Display', serif" },
+  logoIcon: { width: 36, height: 36, borderRadius: 10, background: QK.lime, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 800, color: QK.ink },
+  logoText: { color: "white", fontSize: 20, fontFamily: QK.display, fontWeight: 800 },
   progress: { padding: "20px 24px 0" },
-  bar: { height: 6, background: "#e8e0f5", borderRadius: 3, overflow: "hidden" },
-  barFill: { height: "100%", background: "linear-gradient(90deg, #6C3FC5, #9b7fd4)", borderRadius: 3, transition: "width 0.4s" },
-  stepLabel: { fontSize: 12, color: "#9b7fd4", marginBottom: 8 },
-  form: { maxWidth: 720, margin: "24px auto 60px", padding: "0 24px" },
-  card: { background: "#fff", border: "1px solid #e8e0f5", borderRadius: 16, padding: "32px 36px", marginBottom: 16 },
-  sectionTitle: { fontFamily: "'DM Serif Display', serif", fontSize: 22, color: "#1a1a2e", marginBottom: 4 },
-  sectionSub: { color: "#9b7fd4", fontSize: 13, marginBottom: 28 },
-  field: { marginBottom: 18 },
-  label: { display: "block", color: "#6C3FC5", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 },
-  input: { width: "100%", background: "#f8f5ff", border: "1px solid #c5b3e8", borderRadius: 8, padding: "11px 14px", color: "#1a1a2e", fontSize: 14, outline: "none", boxSizing: "border-box" },
-  select: { width: "100%", background: "#f8f5ff", border: "1px solid #c5b3e8", borderRadius: 8, padding: "11px 14px", color: "#1a1a2e", fontSize: 14, outline: "none", boxSizing: "border-box", appearance: "none" },
-  textarea: { width: "100%", background: "#f8f5ff", border: "1px solid #c5b3e8", borderRadius: 8, padding: "11px 14px", color: "#1a1a2e", fontSize: 14, outline: "none", boxSizing: "border-box", resize: "vertical", minHeight: 80 },
-  row: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 },
-  row3: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 },
+  bar: { height: 10, background: QK.line, borderRadius: 99, overflow: "hidden" },
+  barFill: { height: "100%", background: `linear-gradient(90deg, ${QK.purple}, ${QK.purple2})`, borderRadius: 99, transition: "width 0.6s cubic-bezier(.2,.7,.2,1)" },
+  stepLabel: { fontSize: 12, color: QK.muted, marginBottom: 8, fontWeight: 700 },
+  form: { maxWidth: 760, margin: "28px auto 80px", padding: "0 16px" },
+  card: { background: "#fff", border: `3px solid ${QK.ink}`, borderRadius: 28, padding: "36px 36px", marginBottom: 20, boxShadow: `10px 10px 0 ${QK.purple}` },
+  sectionTitle: { fontFamily: QK.display, fontWeight: 800, letterSpacing: "-.03em", fontSize: 36, lineHeight: 1.05, color: QK.ink, marginBottom: 6 },
+  sectionSub: { color: QK.muted, fontSize: 15, marginBottom: 30 },
+  field: { marginBottom: 20 },
+  label: { display: "block", color: QK.ink, fontSize: 13, fontWeight: 800, marginBottom: 8 },
+  input: { width: "100%", background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 14, padding: "14px 16px", color: QK.ink, fontSize: 15, outline: "none", boxSizing: "border-box" },
+  select: { width: "100%", background: `#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%236C3FC5' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center`, border: `2px solid ${QK.line}`, borderRadius: 14, padding: "14px 40px 14px 16px", color: QK.ink, fontSize: 15, outline: "none", boxSizing: "border-box", appearance: "none", WebkitAppearance: "none", cursor: "pointer" },
+  textarea: { width: "100%", background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 14, padding: "14px 16px", color: QK.ink, fontSize: 15, outline: "none", boxSizing: "border-box", resize: "vertical", minHeight: 90 },
+  row: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 },
+  row3: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16 },
   tagGrid: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 },
-  tag: { padding: "6px 14px", borderRadius: 20, border: "1px solid #c5b3e8", background: "#f8f5ff", color: "#6C3FC5", fontSize: 13, cursor: "pointer", userSelect: "none" },
-  tagActive: { padding: "6px 14px", borderRadius: 20, border: "1px solid #6C3FC5", background: "#6C3FC5", color: "#fff", fontSize: 13, cursor: "pointer", userSelect: "none" },
-  btn: { padding: "13px 32px", background: "#6C3FC5", border: "none", borderRadius: 8, color: "white", fontSize: 14, fontWeight: 600, cursor: "pointer" },
-  btnOut: { padding: "13px 32px", background: "transparent", border: "1px solid #c5b3e8", borderRadius: 8, color: "#6C3FC5", fontSize: 14, fontWeight: 600, cursor: "pointer" },
-  error: { color: "#cc0000", fontSize: 13, background: "#fff0f0", border: "1px solid #ffb3b3", borderRadius: 8, padding: "10px 14px", marginBottom: 16 },
-  success: { color: "#1a7a3a", fontSize: 13, background: "#e8f5eb", border: "1px solid #a3d9b1", borderRadius: 8, padding: "12px 16px", marginBottom: 16 },
-  uploadBox: { border: "2px dashed #c5b3e8", borderRadius: 10, padding: "20px", textAlign: "center", background: "#f8f5ff", cursor: "pointer", marginTop: 6 },
-  uploadDone: { border: "2px solid #a3d9b1", borderRadius: 10, padding: "12px 16px", background: "#e8f5eb", display: "flex", alignItems: "center", gap: 10, marginTop: 6 },
-  radio: { display: "flex", gap: 24, marginTop: 6, flexWrap: "wrap" },
-  radioLabel: { display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "#1a1a2e", cursor: "pointer" },
-  divider: { borderTop: "1px solid #f0ebff", margin: "24px 0" },
-  empBlock: { background: "#f8f5ff", border: "1px solid #e8e0f5", borderRadius: 10, padding: 20, marginBottom: 12 },
-  addBtn: { display: "flex", alignItems: "center", gap: 8, color: "#6C3FC5", background: "none", border: "1px dashed #c5b3e8", borderRadius: 8, padding: "10px 20px", fontSize: 13, cursor: "pointer", width: "100%", justifyContent: "center", marginTop: 8 },
+  tag: { padding: "9px 15px", borderRadius: 999, border: `2px solid ${QK.line}`, background: "#fff", color: QK.ink, fontSize: 13, fontWeight: 700, cursor: "pointer", userSelect: "none" },
+  tagActive: { padding: "9px 15px", borderRadius: 999, border: `2px solid ${QK.ink}`, background: QK.ink, color: QK.lime, fontSize: 13, fontWeight: 800, cursor: "pointer", userSelect: "none" },
+  btn: { padding: "17px 34px", background: QK.purple, border: "none", borderRadius: 16, color: "white", fontSize: 16, fontWeight: 800, cursor: "pointer", boxShadow: "0 6px 0 #4A1FA8" },
+  btnOut: { padding: "15px 28px", background: "#fff", border: `2px solid ${QK.ink}`, borderRadius: 16, color: QK.ink, fontSize: 15, fontWeight: 800, cursor: "pointer" },
+  error: { color: "#B42318", fontSize: 14, fontWeight: 700, background: "#FFF1F0", border: "2px solid #FFB4AE", borderRadius: 16, padding: "14px 18px", marginBottom: 18 },
+  success: { color: "#146C43", fontSize: 14, fontWeight: 700, background: "#EAFBEF", border: "2px solid #9BE3B4", borderRadius: 16, padding: "14px 18px", marginBottom: 18 },
+  uploadBox: { border: `3px dashed ${QK.lilac}`, borderRadius: 20, padding: "26px 20px", textAlign: "center", background: QK.soft, cursor: "pointer", marginTop: 6, transition: "all .2s" },
+  uploadDone: { border: `2px solid ${QK.green}`, borderRadius: 16, padding: "14px 18px", background: "#EAFBEF", display: "flex", alignItems: "center", gap: 12, marginTop: 6 },
+  radio: { display: "flex", gap: 12, marginTop: 6, flexWrap: "wrap" },
+  radioLabel: { display: "flex", alignItems: "center", gap: 10, fontSize: 15, fontWeight: 700, color: QK.ink, cursor: "pointer", padding: "11px 16px", border: `2px solid ${QK.line}`, borderRadius: 14, background: "#fff" },
+  divider: { borderTop: `2px dashed ${QK.line}`, margin: "28px 0" },
+  empBlock: { background: QK.paper, border: `2px solid ${QK.line}`, borderRadius: 20, padding: 22, marginBottom: 14 },
+  addBtn: { display: "flex", alignItems: "center", gap: 8, color: QK.purple, background: "#fff", border: `2px dashed ${QK.purple}`, borderRadius: 16, padding: "14px 20px", fontSize: 14, fontWeight: 800, cursor: "pointer", width: "100%", justifyContent: "center", marginTop: 8 },
 };
 
 function TagSelect({ options, value, onChange, max }) {
@@ -57,7 +61,7 @@ function TagSelect({ options, value, onChange, max }) {
   return (
     <div style={s.tagGrid}>
       {options.map(opt => (
-        <span key={opt} style={value.includes(opt) ? s.tagActive : s.tag} onClick={() => toggle(opt)}>{opt}</span>
+        <span key={opt} className="qk-tag" style={value.includes(opt) ? s.tagActive : s.tag} onClick={() => toggle(opt)}>{value.includes(opt) ? "✓ " : ""}{opt}</span>
       ))}
     </div>
   );
@@ -65,21 +69,30 @@ function TagSelect({ options, value, onChange, max }) {
 
 function UploadField({ label, required, file, url, onFile, accept = "image/*,.pdf,.doc,.docx", hint }) {
   const inputRef = useRef();
+  const [drag, setDrag] = useState(false);
   return (
     <div style={s.field}>
-      <label style={s.label}>{label}{required && <span style={{ color: "#cc0000" }}> *</span>}</label>
-      {hint && <div style={{ fontSize: 12, color: "#9b7fd4", marginBottom: 4 }}>{hint}</div>}
+      <label style={s.label}>{label}{required && <span style={{ color: QK.red }}> *</span>}</label>
+      {hint && <div style={{ fontSize: 13, color: QK.muted, marginBottom: 6 }}>{hint}</div>}
       {url || file ? (
-        <div style={s.uploadDone}>
-          <span style={{ fontSize: 20 }}>✅</span>
-          <span style={{ fontSize: 13, color: "#1a7a3a" }}>{file ? file.name : "Uploaded"}</span>
-          <button onClick={() => { onFile(null); }} style={{ marginLeft: "auto", background: "none", border: "none", color: "#cc0000", cursor: "pointer", fontSize: 12 }}>Remove</button>
+        <div className="qk-pop" style={s.uploadDone}>
+          <span style={{ width: 34, height: 34, borderRadius: 10, background: QK.green, color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>✓</span>
+          <span style={{ fontSize: 14, fontWeight: 700, color: "#146C43", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file ? file.name : "Uploaded"}</span>
+          <button onClick={() => { onFile(null); }} style={{ marginLeft: "auto", background: "#fff", border: `2px solid ${QK.line}`, borderRadius: 10, padding: "6px 12px", color: QK.red, cursor: "pointer", fontSize: 12, fontWeight: 800 }}>Remove</button>
         </div>
       ) : (
-        <div style={s.uploadBox} onClick={() => inputRef.current.click()}>
-          <div style={{ fontSize: 28, marginBottom: 8 }}>📎</div>
-          <div style={{ fontSize: 13, color: "#6C3FC5", fontWeight: 600 }}>Click to upload</div>
-          <div style={{ fontSize: 11, color: "#9b7fd4", marginTop: 4 }}>PDF, Word, Image accepted</div>
+        <div
+          style={{ ...s.uploadBox, ...(drag ? { background: QK.lime, borderColor: QK.ink, transform: "scale(1.02)" } : {}) }}
+          onClick={() => inputRef.current.click()}
+          onDragOver={e => { e.preventDefault(); setDrag(true); }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={e => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) onFile(f); }}
+          onMouseEnter={e => { if (!drag) { e.currentTarget.style.borderColor = QK.purple; e.currentTarget.style.background = "#E9E0FF"; } }}
+          onMouseLeave={e => { if (!drag) { e.currentTarget.style.borderColor = QK.lilac; e.currentTarget.style.background = QK.soft; } }}
+        >
+          <div style={{ fontSize: 30, marginBottom: 6 }}>{drag ? "📥" : "📎"}</div>
+          <div style={{ fontSize: 15, color: QK.ink, fontWeight: 800 }}>{drag ? "Drop it here" : "Click or drag a file here"}</div>
+          <div style={{ fontSize: 12, color: QK.muted, marginTop: 4 }}>PDF, Word or image</div>
           <input ref={inputRef} type="file" accept={accept} style={{ display: "none" }} onChange={e => onFile(e.target.files[0] || null)} />
         </div>
       )}
@@ -92,7 +105,7 @@ function EmpBlock({ emp, idx, onChange, onRemove }) {
   return (
     <div style={s.empBlock}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-        <span style={{ fontWeight: 600, color: "#6C3FC5", fontSize: 14 }}>Role {idx + 1}</span>
+        <span style={{ fontWeight: 800, color: QK.purple, fontSize: 16, fontFamily: QK.display }}>💼 Role {idx + 1}</span>
         {idx > 0 && <button onClick={onRemove} style={{ background: "none", border: "none", color: "#cc0000", cursor: "pointer", fontSize: 12 }}>Remove</button>}
       </div>
       <div style={s.row}>
@@ -121,7 +134,7 @@ function RefBlock({ ref: refData, idx, onChange, onRemove }) {
   return (
     <div style={s.empBlock}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-        <span style={{ fontWeight: 600, color: "#6C3FC5", fontSize: 14 }}>Reference {idx + 1}{idx === 0 ? " (Most Recent Employer)" : ""}</span>
+        <span style={{ fontWeight: 800, color: QK.purple, fontSize: 16, fontFamily: QK.display }}>⭐ Reference {idx + 1}{idx === 0 ? " (Most Recent Employer)" : ""}</span>
         {idx > 1 && <button onClick={onRemove} style={{ background: "none", border: "none", color: "#cc0000", cursor: "pointer", fontSize: 12 }}>Remove</button>}
       </div>
       <div style={s.row}>
@@ -525,15 +538,17 @@ export default function App({ user, agencySlug, onLogout }) {
 
   if (submitted) {
     return (
-      <div style={s.wrap}>
-        <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-        <div style={{ maxWidth: 560, margin: "80px auto", padding: "0 24px", textAlign: "center" }}>
-          <div style={{ fontSize: 64, marginBottom: 24 }}>🎉</div>
-          <h1 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 32, color: "#1a1a2e", marginBottom: 12 }}>Application Submitted!</h1>
-          <p style={{ color: "#9b7fd4", fontSize: 15, lineHeight: 1.7, marginBottom: 32 }}>
-            Thank you, {p1.firstName || ""}! Your application has been submitted to the agency. You'll be contacted shortly about next steps.
+      <div className="qkx" style={{ ...s.wrap, background: QK.ink, color: "white", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }}>
+        <QkGlobal />
+        <Confetti />
+        <div className="qk-grid-bg" />
+        <div style={{ maxWidth: 600, padding: "0 24px", textAlign: "center", position: "relative" }}>
+          <div className="qk-pop" style={{ width: 110, height: 110, borderRadius: 32, background: QK.lime, color: QK.ink, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 60, fontWeight: 800, margin: "0 auto 28px", transform: "rotate(-6deg)" }}>✓</div>
+          <h1 className="qk-h qk-in" style={{ fontSize: "clamp(40px,7vw,72px)", lineHeight: .95, margin: "0 0 18px" }}>Application<br /><span style={{ color: QK.lime }}>submitted!</span></h1>
+          <p className="qk-in2" style={{ color: "rgba(255,255,255,.75)", fontSize: 18, lineHeight: 1.6, marginBottom: 36 }}>
+            Thank you{p1.firstName ? `, ${p1.firstName}` : ""}! Your application has been sent to {agencyName || "the agency"}. You'll be contacted shortly about next steps.
           </p>
-          <button onClick={onLogout} style={s.btnOut}>Sign Out</button>
+          <button className="qk-in3" onClick={onLogout} style={{ ...s.btnOut, background: "transparent", color: "white", borderColor: "rgba(255,255,255,.5)" }}>Sign out</button>
         </div>
       </div>
     );
@@ -541,31 +556,65 @@ export default function App({ user, agencySlug, onLogout }) {
 
   const POA_TYPES = ["Bank Statement","Utility Bill","Council Tax Letter","HMRC Letter","NHS Letter","Tenancy Agreement","Mortgage Statement","Benefits Letter","Insurance Document","Other Official Letter"];
 
+  const pct = Math.round(((step - 1) / TOTAL_STEPS) * 100);
+  const goToStep = (n) => { if (n < step && !saving) { setStep(n); window.scrollTo({ top: 0, behavior: "smooth" }); setError(""); } };
+
   return (
-    <div style={s.wrap}>
-      <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <div className="qkx" style={s.wrap}>
+      <QkGlobal />
 
       {/* Header */}
       <div style={s.header}>
-        <div style={s.logo}>
-          <div style={s.logoIcon}>Q</div>
-          <span style={s.logoText}>Quikcare</span>
+        <Logo dark size={34} />
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {agencyName && <span style={{ color: "rgba(255,255,255,.6)", fontSize: 13, fontWeight: 700 }} className="qk-hide-xs">Applying to <span style={{ color: QK.lime }}>{agencyName}</span></span>}
+          <button onClick={onLogout} style={{ background: "transparent", border: "2px solid rgba(255,255,255,.3)", borderRadius: 12, padding: "7px 14px", color: "white", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Sign out</button>
         </div>
-        <button onClick={onLogout} style={{ background: "none", border: "none", color: "#9b7fd4", fontSize: 13, cursor: "pointer" }}>Sign Out</button>
       </div>
 
-      {/* Progress */}
-      <div style={s.progress}>
-        <div style={s.stepLabel}>Step {step} of {TOTAL_STEPS}</div>
-        <div style={s.bar}><div style={{ ...s.barFill, width: `${(step / TOTAL_STEPS) * 100}%` }} /></div>
+      {/* Progress hero */}
+      <div style={{ background: QK.ink, color: "white", padding: "28px 20px 36px", position: "relative", overflow: "hidden" }}>
+        <div className="qk-grid-bg" />
+        <div style={{ maxWidth: 760, margin: "0 auto", position: "relative" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, marginBottom: 16 }}>
+            <div>
+              <div style={{ color: QK.lime, fontSize: 13, fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase" }}>Step {step} of {TOTAL_STEPS}</div>
+              <div key={step} className="qk-h qk-in" style={{ fontSize: "clamp(30px,5vw,46px)", lineHeight: 1 }}>{STEP_ICONS[step - 1]} {STEP_NAMES[step - 1]}</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div className="qk-h" style={{ fontSize: 44, lineHeight: 1, color: QK.lime }}>{pct}%</div>
+              <div style={{ fontSize: 12, color: "rgba(255,255,255,.55)", fontWeight: 700 }}>complete · auto-saved</div>
+            </div>
+          </div>
+          <div style={{ height: 12, background: "rgba(255,255,255,.12)", borderRadius: 99, overflow: "hidden" }}>
+            <div style={{ width: `${(step / TOTAL_STEPS) * 100}%`, height: "100%", background: QK.lime, borderRadius: 99, transition: "width .6s cubic-bezier(.2,.7,.2,1)" }} />
+          </div>
+          <div style={{ display: "flex", gap: 6, marginTop: 16, overflowX: "auto", paddingBottom: 4 }}>
+            {STEP_NAMES.map((name, k) => {
+              const n = k + 1; const isDone = n < step; const isOn = n === step;
+              return (
+                <button key={name} onClick={() => goToStep(n)} title={isDone ? `Go back to ${name}` : name}
+                  style={{
+                    flex: "none", display: "flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 999, fontSize: 12, fontWeight: 800, whiteSpace: "nowrap",
+                    cursor: isDone ? "pointer" : "default",
+                    border: `2px solid ${isOn ? QK.lime : isDone ? "rgba(198,255,61,.4)" : "rgba(255,255,255,.12)"}`,
+                    background: isOn ? QK.lime : isDone ? "rgba(198,255,61,.1)" : "transparent",
+                    color: isOn ? QK.ink : isDone ? QK.lime : "rgba(255,255,255,.45)",
+                  }}>
+                  {isDone ? "✓" : n} {name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       <div style={s.form}>
-        {error && <div style={s.error}>⚠️ {error}</div>}
+        {error && <div key={error} className="qk-shake" style={s.error}>⚠️ {error}</div>}
 
         {/* STEP 1 - Personal Details */}
         {step === 1 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Personal Details</div>
             <div style={s.sectionSub}>Please complete all fields accurately as they appear on your official documents.</div>
             <div style={s.row3}>
@@ -651,7 +700,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 2 - Equal Opportunities */}
         {step === 2 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Equal Opportunities</div>
             <div style={s.sectionSub}>This information is collected for monitoring purposes only and will not affect your application.</div>
             <div style={s.field}>
@@ -692,7 +741,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 3 - Education & Training */}
         {step === 3 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Education & Training</div>
             <div style={s.sectionSub}>Select all qualifications and training you hold. Please be accurate — these may be verified.</div>
             <div style={s.field}>
@@ -709,7 +758,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 4 - Employment History */}
         {step === 4 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Employment Continuity Check</div>
             <div style={s.sectionSub}>Please provide a complete and continuous 10-year employment record, starting with your most recent position.</div>
             <div style={{ background: "#fff8e8", border: "1px solid #f0c060", borderRadius: 10, padding: "12px 16px", marginBottom: 20, fontSize: 13, color: "#7a5000" }}>
@@ -728,7 +777,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 5 - Experience & Care Standards */}
         {step === 5 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Experience & Care Standards</div>
             <div style={s.sectionSub}>Tell us about your care experience and approach.</div>
             <div style={s.field}>
@@ -749,7 +798,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 6 - Health & Interview */}
         {step === 6 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Health & Availability</div>
             <div style={s.sectionSub}>Please answer the following questions honestly.</div>
             <div style={s.field}><label style={s.label}>Do you have any health conditions or disabilities that may affect your ability to work?</label><textarea style={s.textarea} value={p6.healthConditions} onChange={e => u6("healthConditions", e.target.value)} placeholder="If no, write 'None'" rows={3} /></div>
@@ -772,7 +821,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 7 - Right to Work & Documents */}
         {step === 7 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Right to Work & Documents</div>
             <div style={s.sectionSub}>All documents must be uploaded. Originals will be verified before employment commences.</div>
             <div style={s.field}>
@@ -819,7 +868,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 8 - DBS & Criminal */}
         {step === 8 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>DBS & Criminal Record</div>
             <div style={s.sectionSub}>All care roles require an enhanced DBS check. Please complete this section fully.</div>
             <div style={s.field}>
@@ -871,7 +920,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 9 - References */}
         {step === 9 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>References</div>
             <div style={s.sectionSub}>Please provide two professional references. References from family members are not accepted. Your most recent employer must be your first referee.</div>
             {p9.map((ref, i) => (
@@ -889,7 +938,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 10 - Bank Details */}
         {step === 10 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Bank Details</div>
             <div style={s.sectionSub}>Your bank details are required for payroll. This information is kept securely and used only for payment purposes.</div>
             <div style={s.field}><label style={s.label}>Bank / Building Society Name</label><input style={s.input} value={p10.bankName} onChange={e => u10("bankName", e.target.value)} placeholder="e.g. Barclays" /></div>
@@ -906,7 +955,7 @@ export default function App({ user, agencySlug, onLogout }) {
 
         {/* STEP 11 - Declaration */}
         {step === 11 && (
-          <div style={s.card}>
+          <div style={s.card} className="qk-in qk-card">
             <div style={s.sectionTitle}>Declaration & Signature</div>
             <div style={s.sectionSub}>Please read the declaration carefully before signing.</div>
             <div style={{ background: "#f8f5ff", border: "1px solid #e8e0f5", borderRadius: 10, padding: "20px 24px", fontSize: 13, color: "#4a4a6a", lineHeight: 1.8, marginBottom: 24 }}>
@@ -934,19 +983,19 @@ export default function App({ user, agencySlug, onLogout }) {
         )}
 
         {/* Navigation */}
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 12 }}>
           {step > 1 ? (
             <button style={s.btnOut} onClick={back}>← Back</button>
           ) : (
             <div />
           )}
           {step < TOTAL_STEPS ? (
-            <button style={{ ...s.btn, opacity: saving ? 0.6 : 1 }} disabled={saving} onClick={next}>
-              {saving ? "Saving…" : `Continue →`}
+            <button style={{ ...s.btn, opacity: saving ? 0.8 : 1 }} disabled={saving} onClick={next}>
+              {saving ? <><span className="qk-spin" /> &nbsp;Saving…</> : <>Continue to {STEP_NAMES[step]} →</>}
             </button>
           ) : (
-            <button style={{ ...s.btn, background: "#1a7a3a", opacity: saving ? 0.6 : 1 }} disabled={saving} onClick={submit}>
-              {saving ? "Submitting…" : "Submit Application ✓"}
+            <button style={{ ...s.btn, background: QK.lime, color: QK.ink, boxShadow: `0 6px 0 ${QK.limeDark}`, opacity: saving ? 0.8 : 1 }} disabled={saving} onClick={submit}>
+              {saving ? <><span className="qk-spin" /> &nbsp;Submitting…</> : "Submit application ✓"}
             </button>
           )}
         </div>
