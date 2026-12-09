@@ -19,7 +19,7 @@ export default async function handler(req, res) {
     if (session.payment_status === "paid" || session.status === "complete") {
       return res.status(200).json({
         valid: true,
-        plan: session.metadata?.plan || "starter",
+        plan: session.metadata?.plan || "pro",
         email: session.customer_email || session.customer_details?.email || "",
       });
     } else {

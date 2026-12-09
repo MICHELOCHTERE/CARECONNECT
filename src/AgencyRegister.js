@@ -52,7 +52,7 @@ function PaymentRequired({ onBack, onEmailVerify }) {
       if (data.valid) {
         onEmailVerify(lookupEmail, data.plan);
       } else {
-        setLookupError("No payment found for this email. Please check your email or purchase a plan.");
+        setLookupError("No payment found for this email. Please check your email or subscribe first.");
       }
     } catch {
       setLookupError("Could not verify payment. Please try again or contact support@quikcare.co.uk");
@@ -70,9 +70,9 @@ function PaymentRequired({ onBack, onEmailVerify }) {
         </div>
         <div style={{ fontSize: 40, marginBottom: 16 }}>💳</div>
         <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 24, color: "#1a1a2e", marginBottom: 8 }}>Payment required</div>
-        <div style={{ color: "#9b7fd4", fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>Please choose a plan to get started with Quikcare.</div>
+        <div style={{ color: "#9b7fd4", fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>Subscribe to Quikcare Pro (£99/month) to get started.</div>
         <button style={{ width: "100%", padding: "14px", background: "#6C3FC5", border: "none", borderRadius: 8, color: "white", fontSize: 14, fontWeight: 700, cursor: "pointer", marginBottom: 24 }}
-          onClick={() => window.location.href = "https://quikcare.co.uk/#pricing"}>View Pricing Plans →</button>
+          onClick={() => window.location.href = "https://quikcare.co.uk/#pricing"}>View Pricing →</button>
 
         {/* Already paid fallback */}
         <div style={{ borderTop: "1px solid #e8e0f5", paddingTop: 24, textAlign: "left" }}>
@@ -95,7 +95,7 @@ function PaymentRequired({ onBack, onEmailVerify }) {
 export default function AgencyRegister({ onAuth, onBack, onLogin }) {
   const params = new URLSearchParams(window.location.search);
   const sessionId = params.get("session_id");
-  const planFromUrl = params.get("plan") || "starter";
+  const planFromUrl = params.get("plan") || "pro";
 
   const [agencyName, setAgencyName] = useState("");
   const [email, setEmail] = useState("");
@@ -129,7 +129,7 @@ export default function AgencyRegister({ onAuth, onBack, onLogin }) {
   // Handle email-based payment verification (fallback)
   const handleEmailVerify = (verifiedEmail, verifiedPlan) => {
     setEmail(verifiedEmail);
-    setPlan(verifiedPlan || "starter");
+    setPlan(verifiedPlan || "pro");
     setSessionVerified(true);
   };
 
@@ -195,7 +195,7 @@ export default function AgencyRegister({ onAuth, onBack, onLogin }) {
           <div style={s.logoIcon}>Q</div>
           <span style={s.logoText}>Quikcare</span>
         </div>
-        <div style={s.paidBadge}>✅ Payment confirmed — {plan.charAt(0).toUpperCase() + plan.slice(1)} plan</div>
+        <div style={s.paidBadge}>✅ Payment confirmed — {plan === "pro" ? "Quikcare Pro" : plan.charAt(0).toUpperCase() + plan.slice(1) + " plan"}</div>
         <div style={s.title}>Create your agency account</div>
         <div style={s.sub}>Set up your Quikcare recruitment platform</div>
 

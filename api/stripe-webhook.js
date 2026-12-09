@@ -50,16 +50,19 @@ async function getRawBody(req) {
   });
 }
 
-// Map Stripe Price IDs back to plan names
-// REPLACE these with your actual price IDs
+// Map Stripe Price IDs back to plan names.
+// New sign-ups are all "pro". Old starter/enterprise prices are kept so
+// any existing subscribers on those prices still update correctly.
+const PRO_PRICE_ID = process.env.STRIPE_PRICE_ID || "price_1TLfXXRjwUXgt5tuQcHs8U6T";
 const PRICE_TO_PLAN = {
   price_1TLfUURjwUXgt5tuUtQzq4Rq: "starter",
-  price_1TLfXXRjwUXgt5tuQcHs8U6T: "growth",
   price_1TLfYBRjwUXgt5tuspMtz3Yf: "enterprise",
+  [PRO_PRICE_ID]: "pro",
 };
 
 // Plan limits
 const PLAN_LIMITS = {
+  pro: { maxApplications: -1, analytics: true, multiAdmin: true, whiteLabel: true },
   starter: { maxApplications: 50, analytics: false, multiAdmin: false, whiteLabel: false },
   growth: { maxApplications: -1, analytics: true, multiAdmin: true, whiteLabel: false },
   enterprise: { maxApplications: -1, analytics: true, multiAdmin: true, whiteLabel: true },
@@ -92,7 +95,7 @@ export default async function handler(req, res) {
       case "checkout.session.completed": {
         const session = event.data.object;
         const customerEmail = session.customer_email || session.customer_details?.email;
-        const plan = session.metadata?.plan;
+        const plan = PLAN_LIMITS[session.metadata?.plan] ? session.metadata.plan : "pro";
         const customerId = session.customer;
         const subscriptionId = session.subscription;
 

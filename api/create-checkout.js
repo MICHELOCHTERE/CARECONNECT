@@ -2,24 +2,18 @@ import Stripe from "stripe";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
-// Map plan names to your Stripe Price IDs
-// REPLACE these with your actual price IDs from Stripe Dashboard
-const PRICE_IDS = {
-  starter: "price_1TLfUURjwUXgt5tuUtQzq4Rq",
-  growth: "price_1TLfXXRjwUXgt5tuQcHs8U6T",
-  enterprise: "price_1TLfYBRjwUXgt5tuspMtz3Yf",
-};
+// Quikcare now has ONE plan: "pro".
+// Uses the STRIPE_PRICE_ID env var if set on Vercel, otherwise the existing £99 price.
+const PLAN = "pro";
+const PRICE_ID = process.env.STRIPE_PRICE_ID || "price_1TLfXXRjwUXgt5tuQcHs8U6T";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { plan, email } = req.body;
-
-  if (!plan || !PRICE_IDS[plan]) {
-    return res.status(400).json({ error: "Invalid plan" });
-  }
+  const { email } = req.body || {};
+  const plan = PLAN;
 
   try {
     const session = await stripe.checkout.sessions.create({
@@ -28,7 +22,7 @@ export default async function handler(req, res) {
       customer_email: email || undefined,
       line_items: [
         {
-          price: PRICE_IDS[plan],
+          price: PRICE_ID,
           quantity: 1,
         },
       ],

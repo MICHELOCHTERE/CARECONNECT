@@ -11,8 +11,8 @@ const STEPS = [
   {
     num: 2,
     icon: "💳",
-    title: "Agency chooses a plan and pays",
-    desc: "They select Starter, Growth or Enterprise and complete payment securely through Stripe.",
+    title: "Agency subscribes",
+    desc: "They subscribe to Quikcare Pro for £99/month and pay securely through Stripe.",
     color: "#9b5de5",
   },
   {

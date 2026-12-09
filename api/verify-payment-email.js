@@ -34,7 +34,7 @@ export default async function handler(req, res) {
       if (data.status === "paid") {
         return res.status(200).json({
           valid: true,
-          plan: data.plan || "starter",
+          plan: data.plan || "pro",
           email: email.toLowerCase(),
         });
       }
