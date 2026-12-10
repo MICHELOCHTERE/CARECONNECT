@@ -4,6 +4,7 @@ import { db } from "./firebase";
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, orderBy, query, where } from "firebase/firestore";
 import ReferencesPanel from "./ReferencesPanel";
 import { QK, QkGlobal, Logo, CountUp } from "./qkTheme";
+import ExpiryPanel, { useExpiryCount } from "./ExpiryPanel";
 
 function normalize(d) {
   if (d.firstName) return d; // old flat format — pass through unchanged
@@ -1044,6 +1045,7 @@ export default function AgencyDashboard({ agency, onLogout }) {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("applications");
   const [toast, setToast] = useState(null);
+  const expiryCount = useExpiryCount(applications);
 
   const applyLink = `quikcare.co.uk/apply/${agency.slug}`;
 
@@ -1117,7 +1119,7 @@ export default function AgencyDashboard({ agency, onLogout }) {
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const TAB_LIST = [["applications", "📁 Applications"], ["references", "⭐ References"], ["compliance", "✅ Compliance"]];
+  const TAB_LIST = [["applications", "📁 Applications"], ["references", "⭐ References"], ["compliance", "✅ Compliance"], ["expiries", "⏰ Expiries"]];
   const STAT_CARDS = [
     { key: "all", label: "Total applications", value: stats.total, color: QK.ink },
     { key: "pending", label: "Pending review", value: stats.pending, color: QK.purple },
@@ -1154,13 +1156,19 @@ export default function AgencyDashboard({ agency, onLogout }) {
         </div>
         <div style={{ ...s.tabRow, padding: "22px 0 18px", maxWidth: 1180, margin: "0 auto", position: "relative", borderTop: "none" }}>
           {TAB_LIST.map(([key, label]) => (
-            <button key={key} style={s.tab(activeTab === key)} onClick={() => setActiveTab(key)}>{label}</button>
+            <button key={key} style={{ ...s.tab(activeTab === key), display: "inline-flex", alignItems: "center", gap: 8 }} onClick={() => setActiveTab(key)}>
+              {label}
+              {key === "expiries" && expiryCount > 0 && (
+                <span style={{ minWidth: 22, height: 22, padding: "0 6px", borderRadius: 99, background: "#E5484D", color: "white", fontSize: 12, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{expiryCount}</span>
+              )}
+            </button>
           ))}
         </div>
       </div>
 
       {activeTab === "references" && <div className="qk-in"><ReferencesPanel agency={agency} applications={applications} /></div>}
       {activeTab === "compliance" && <div className="qk-in"><CompliancePanel agency={agency} applications={applications} /></div>}
+      {activeTab === "expiries" && <div className="qk-in"><ExpiryPanel agency={agency} applications={applications} onOpenApplicant={(app) => { setActiveTab("applications"); setSelected(app); }} /></div>}
 
       {activeTab === "applications" && <>
       {error && (
@@ -1181,6 +1189,15 @@ export default function AgencyDashboard({ agency, onLogout }) {
       )}
 
       <div style={s.container}>
+        {expiryCount > 0 && (
+          <button className="qk-in" onClick={() => setActiveTab("expiries")} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "#FDF0F0", border: "1px solid #F3D3D3", borderRadius: 16, padding: "14px 18px", marginBottom: 20, cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 10, color: "#A12C2C", fontWeight: 800, fontSize: 15 }}>
+              <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#E5484D" }} />
+              {expiryCount} document{expiryCount === 1 ? "" : "s"} expired or expiring in the next 30 days
+            </span>
+            <span style={{ color: "#A12C2C", fontWeight: 800, fontSize: 14 }}>Review →</span>
+          </button>
+        )}
         {/* Stats — click to filter */}
         <div style={s.statsRow}>
           {STAT_CARDS.map((c, i) => {
