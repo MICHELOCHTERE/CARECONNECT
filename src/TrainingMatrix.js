@@ -215,7 +215,7 @@ export default function TrainingMatrix({ agency, onBack }) {
   });
 
   const activeEmp = employees.find(e => e.id === activeId);
-  const saveLabel = { idle: '', saving: 'Saving…', saved: '✓ Saved to your account', error: "⚠️ Couldn't save — check your connection" }[saveState];
+  const saveLabel = { idle: '', saving: 'Saving…', saved: '✓ All changes saved', error: "⚠️ Couldn't save — click Save to try again" }[saveState];
 
   return (
     <div className="qkx" style={s.wrap}>
@@ -223,13 +223,19 @@ export default function TrainingMatrix({ agency, onBack }) {
       <div style={s.header}>
         <Logo dark size={34} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-          {saveLabel && (
+          {saveLabel && saveState !== 'saving' && (
             <span key={saveState} className="qk-pop" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 800, padding: '7px 12px', borderRadius: 12,
               background: saveState === 'error' ? '#FDF0F0' : saveState === 'saved' ? 'rgba(61,184,107,.15)' : 'rgba(255,255,255,.08)',
               color: saveState === 'error' ? '#A12C2C' : saveState === 'saved' ? '#7FE0A4' : 'rgba(255,255,255,.75)' }}>
               {saveState === 'saving' && <span className="qk-spin" style={{ width: 12, height: 12, borderWidth: 2 }} />}{saveLabel}
             </span>
           )}
+          <button
+            onClick={() => { clearTimeout(timer.current); writeNow(employees); }}
+            disabled={saveState === 'saving' || loading}
+            style={{ fontSize: 14, fontWeight: 800, background: QK.lime, color: QK.ink, border: 'none', borderRadius: 12, padding: '9px 20px', cursor: 'pointer', opacity: saveState === 'saving' ? 0.7 : 1 }}>
+            {saveState === 'saving' ? 'Saving…' : '💾 Save'}
+          </button>
           <button style={s.btnHeader} onClick={onBack}>← Back to dashboard</button>
         </div>
       </div>
@@ -358,7 +364,7 @@ export default function TrainingMatrix({ agency, onBack }) {
                   </table>
                 </div>
               )}
-              <div style={{ fontSize: 12, color: QK.muted, marginTop: 12 }}>Tip: enter the training date and the next due date fills itself in. Overdue and due-soon courses also appear in your Expiries tab and reminder emails.</div>
+              <div style={{ fontSize: 12, color: QK.muted, marginTop: 12 }}>Changes save automatically as you type — or click 💾 Save at the top. Tip: enter the training date and the next due date fills itself in. Overdue and due-soon courses also appear in your Expiries tab and reminder emails.</div>
             </>
           )}
         </div>
