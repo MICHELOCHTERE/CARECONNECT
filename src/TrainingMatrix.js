@@ -222,7 +222,16 @@ export default function TrainingMatrix({ agency, onBack }) {
       <QkGlobal />
       <div style={s.header}>
         <Logo dark size={34} />
-        <button style={s.btnHeader} onClick={onBack}>← Back to dashboard</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          {saveLabel && (
+            <span key={saveState} className="qk-pop" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 800, padding: '7px 12px', borderRadius: 12,
+              background: saveState === 'error' ? '#FDF0F0' : saveState === 'saved' ? 'rgba(61,184,107,.15)' : 'rgba(255,255,255,.08)',
+              color: saveState === 'error' ? '#A12C2C' : saveState === 'saved' ? '#7FE0A4' : 'rgba(255,255,255,.75)' }}>
+              {saveState === 'saving' && <span className="qk-spin" style={{ width: 12, height: 12, borderWidth: 2 }} />}{saveLabel}
+            </span>
+          )}
+          <button style={s.btnHeader} onClick={onBack}>← Back to dashboard</button>
+        </div>
       </div>
 
       <div style={{ background: QK.ink, color: '#fff', padding: '22px 28px 30px' }}>
@@ -230,9 +239,6 @@ export default function TrainingMatrix({ agency, onBack }) {
           <div>
             <h1 className="qk-h qk-in" style={{ fontSize: 'clamp(30px,4.5vw,48px)', lineHeight: 1, margin: '0 0 6px' }}>Training matrix</h1>
             <div style={{ color: 'rgba(255,255,255,.6)', fontSize: 15 }}>Staff training & induction tracker · {agency?.agencyName}</div>
-          </div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: saveState === 'error' ? '#FFB4B4' : 'rgba(255,255,255,.65)', minHeight: 18 }}>
-            {saveState === 'saving' && <span className="qk-spin" style={{ width: 12, height: 12, borderWidth: 2, marginRight: 8 }} />}{saveLabel}
           </div>
         </div>
       </div>
