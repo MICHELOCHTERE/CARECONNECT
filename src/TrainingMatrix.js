@@ -1,4 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { db, auth } from "./firebase";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { QK, QkGlobal, Logo } from "./qkTheme";
+
+// Training records are saved on the agency's own document: agencies/{uid}.trainingMatrix
+// (they used to live only in this browser's localStorage — those are imported automatically).
 
 const TEMPLATE_COURSES = [
   ['Communication, Handling Information and Confidentiality', 24],
@@ -24,51 +30,52 @@ const TEMPLATE_COURSES = [
 
 function uid() { return Math.random().toString(36).slice(2, 9); }
 
+function addMonths(iso, months) {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const dt = new Date(Date.UTC(y, m - 1 + months, d));
+  if (dt.getUTCDate() !== d) dt.setUTCDate(0); // e.g. 31 Jan + 1 month → 28/29 Feb
+  return dt.toISOString().slice(0, 10);
+}
+
 function computeStatus(course) {
   if (!course.nextDue) return 'none';
   const due = new Date(course.nextDue);
-  const now = new Date();
-  const diff = (due - now) / (1000 * 60 * 60 * 24);
+  const diff = (due - new Date()) / (1000 * 60 * 60 * 24);
   if (diff < 0) return 'expired';
   if (diff <= 60) return 'expiring';
   return 'valid';
 }
 
-const STATUS_LABEL = { valid: 'Valid', expiring: 'Due Soon', expired: 'Overdue', none: 'No record' };
+const STATUS_LABEL = { valid: 'Valid', expiring: 'Due soon', expired: 'Overdue', none: 'No record' };
 const STATUS_COLOR = {
-  valid:    { bg: 'rgba(76,154,106,0.14)',  border: '#4c9a6a',  color: '#4c9a6a' },
-  expiring: { bg: 'rgba(212,162,78,0.14)',  border: '#d4a24e',  color: '#d4a24e' },
-  expired:  { bg: 'rgba(194,66,66,0.14)',   border: '#c24242',  color: '#c24242' },
-  none:     { bg: 'rgba(74,84,104,0.10)',   border: '#4a5468',  color: '#8b95a5' },
+  valid:    { bg: '#EAF7EF', text: '#17663A', border: '#CDEBD8', dot: '#3DB86B' },
+  expiring: { bg: '#FFF6E5', text: '#8A5A00', border: '#F5DDAA', dot: '#F59E0B' },
+  expired:  { bg: '#FDF0F0', text: '#A12C2C', border: '#F3D3D3', dot: '#E5484D' },
+  none:     { bg: '#F4F2F8', text: '#6B6385', border: '#E4E0EC', dot: '#A39DB5' },
 };
 
 const s = {
-  wrap:   { minHeight: '100vh', background: '#12161d', color: '#e8e6dd', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14 },
-  topBar: { background: '#1a212c', borderBottom: '1px solid #2c3746', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
-  brand:  { display: 'flex', alignItems: 'center', gap: 14 },
-  stamp:  { width: 40, height: 40, border: '2px solid #d4a24e', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d4a24e', fontSize: 20, fontWeight: 700, transform: 'rotate(-8deg)' },
-  h1:     { fontFamily: "'Source Serif 4', serif", fontSize: 22, fontWeight: 700, color: '#e8e6dd', margin: 0 },
-  sub:    { fontFamily: 'monospace', fontSize: 10, letterSpacing: '1.5px', textTransform: 'uppercase', color: '#8a713a', marginTop: 2 },
-  toolbar:{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' },
-  btn:    { fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, fontWeight: 500, background: '#202836', color: '#e8e6dd', border: '1px solid #384357', borderRadius: 5, padding: '7px 13px', cursor: 'pointer' },
-  btnPrimary: { background: '#d4a24e', color: '#1a1408', border: '1px solid #d4a24e', fontWeight: 700 },
-  btnBack:{ background: 'none', color: '#8b95a5', border: '1px solid #2c3746', borderRadius: 5, padding: '7px 13px', fontSize: 12, cursor: 'pointer' },
-  layout: { display: 'flex', gap: 20, padding: '24px', alignItems: 'flex-start' },
-  sidebar:{ width: 220, flexShrink: 0, background: '#1a212c', border: '1px solid #2c3746', borderRadius: 8, overflow: 'hidden' },
-  sidebarHead: { padding: '10px 14px', borderBottom: '1px solid #2c3746', fontFamily: 'monospace', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#8b95a5', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  staffList: { listStyle: 'none', margin: 0, padding: 6, maxHeight: '65vh', overflowY: 'auto' },
-  main:   { flex: 1, minWidth: 0 },
-  matrixWrap: { overflowX: 'auto', border: '1px solid #2c3746', borderRadius: 8, background: '#1a212c', maxHeight: '65vh', overflowY: 'auto' },
-  th:     { position: 'sticky', top: 0, background: '#202836', borderBottom: '1px solid #384357', borderLeft: '1px solid #2c3746', padding: '10px 12px', textAlign: 'left', fontFamily: 'monospace', fontSize: 10, color: '#d4a24e', textTransform: 'uppercase', letterSpacing: '0.6px', whiteSpace: 'nowrap', zIndex: 2 },
-  td:     { borderBottom: '1px solid #2c3746', borderLeft: '1px solid #2c3746', padding: '8px 10px', verticalAlign: 'middle' },
-  input:  { background: '#12161d', border: '1px solid #384357', borderRadius: 5, padding: '5px 7px', color: '#e8e6dd', fontSize: 12, fontFamily: "'IBM Plex Sans', sans-serif", width: '100%', minWidth: 110, outline: 'none', boxSizing: 'border-box' },
+  wrap:    { minHeight: '100vh', background: QK.paper, color: QK.ink, fontFamily: QK.body, fontSize: 14 },
+  header:  { background: QK.ink, padding: '14px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 50 },
+  btn:     { fontSize: 13, fontWeight: 800, background: '#fff', color: QK.ink, border: `2px solid ${QK.line}`, borderRadius: 12, padding: '9px 14px', cursor: 'pointer' },
+  btnDark: { fontSize: 13, fontWeight: 800, background: QK.ink, color: '#fff', border: 'none', borderRadius: 12, padding: '10px 16px', cursor: 'pointer' },
+  btnHeader: { fontSize: 13, fontWeight: 800, background: 'transparent', color: '#fff', border: '2px solid rgba(255,255,255,.3)', borderRadius: 12, padding: '7px 14px', cursor: 'pointer' },
+  layout:  { display: 'flex', gap: 20, padding: '28px 24px 60px', alignItems: 'flex-start', maxWidth: 1400, margin: '0 auto', flexWrap: 'wrap' },
+  sidebar: { width: 270, flex: '1 1 240px', maxWidth: 320, background: '#fff', border: `2px solid ${QK.line}`, borderRadius: 20, overflow: 'hidden' },
+  sideHead:{ padding: '14px 16px', borderBottom: `2px solid ${QK.line}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800 },
+  main:    { flex: '999 1 600px', minWidth: 0 },
+  card:    { background: '#fff', border: `2px solid ${QK.line}`, borderRadius: 20, overflow: 'hidden' },
+  th:      { position: 'sticky', top: 0, background: '#FBFAFD', borderBottom: `2px solid ${QK.line}`, padding: '12px 12px', textAlign: 'left', fontSize: 11, color: QK.muted, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 800, whiteSpace: 'nowrap', zIndex: 2 },
+  td:      { borderBottom: `1px solid ${QK.line}`, padding: '10px 12px', verticalAlign: 'middle' },
+  input:   { background: '#fff', border: `2px solid ${QK.line}`, borderRadius: 10, padding: '8px 10px', color: QK.ink, fontSize: 13, width: '100%', minWidth: 130, outline: 'none', boxSizing: 'border-box' },
 };
 
 function StatusChip({ status }) {
   const c = STATUS_COLOR[status];
   return (
-    <span style={{ display: 'inline-block', padding: '3px 9px', borderRadius: 20, fontFamily: 'monospace', fontSize: 10, fontWeight: 600, letterSpacing: '0.5px', border: `1px solid ${c.border}`, background: c.bg, color: c.color }}>
-      {STATUS_LABEL[status]}
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, fontSize: 12, fontWeight: 800, border: `1px solid ${c.border}`, background: c.bg, color: c.text, whiteSpace: 'nowrap' }}>
+      <span style={{ width: 7, height: 7, borderRadius: '50%', background: c.dot }} />{STATUS_LABEL[status]}
     </span>
   );
 }
@@ -76,28 +83,75 @@ function StatusChip({ status }) {
 export default function TrainingMatrix({ agency, onBack }) {
   const [employees, setEmployees] = useState([]);
   const [activeId, setActiveId] = useState(null);
-  const [statusMsg, setStatusMsg] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saveState, setSaveState] = useState('idle'); // idle | saving | saved | error
+  const [notice, setNotice] = useState('');
+  const timer = useRef(null);
+  const pending = useRef(null);
 
-  // Load from localStorage keyed by agency
+  const agencyUid = agency?.uid || auth?.currentUser?.uid;
   const storageKey = `training-matrix-${agency?.slug || 'default'}`;
 
-  useEffect(() => {
+  const writeNow = useCallback(async (emps) => {
+    if (!agencyUid) return;
+    setSaveState('saving');
     try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const data = JSON.parse(saved);
-        setEmployees(data.employees || []);
-        setActiveId(data.activeId || null);
-      }
-    } catch (e) {}
-  }, [storageKey]);
+      await updateDoc(doc(db, 'agencies', agencyUid), { trainingMatrix: { employees: emps, updatedAt: new Date().toISOString() } });
+      pending.current = null;
+      setSaveState('saved');
+    } catch (e) {
+      console.error('Training matrix save failed:', e);
+      setSaveState('error');
+    }
+  }, [agencyUid]);
 
+  // Load from the database; import from this browser the first time if the database is empty
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let local = null;
+      try { const raw = localStorage.getItem(storageKey); if (raw) local = JSON.parse(raw); } catch (e) {}
+      try {
+        const snap = agencyUid ? await getDoc(doc(db, 'agencies', agencyUid)) : null;
+        const remote = snap && snap.exists() ? snap.data().trainingMatrix : undefined;
+        if (cancelled) return;
+        if (remote && Array.isArray(remote.employees)) {
+          setEmployees(remote.employees);
+          setActiveId(remote.employees[0]?.id || null);
+        } else if (local && Array.isArray(local.employees) && local.employees.length) {
+          setEmployees(local.employees);
+          setActiveId(local.activeId || local.employees[0]?.id || null);
+          setNotice(`Imported ${local.employees.length} staff record${local.employees.length === 1 ? '' : 's'} from this browser. They're now saved to your account.`);
+          await writeNow(local.employees);
+        }
+      } catch (e) {
+        console.error('Training matrix load failed:', e);
+        if (!cancelled && local && Array.isArray(local.employees)) {
+          setEmployees(local.employees); setActiveId(local.activeId || null);
+          setNotice('Could not reach your account — showing the copy saved in this browser.');
+        }
+      }
+      if (!cancelled) setLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [agencyUid, storageKey, writeNow]);
+
+  // Save any unsaved change if the page is closed or the user navigates away
+  useEffect(() => {
+    const flush = () => { if (pending.current) { clearTimeout(timer.current); writeNow(pending.current); } };
+    window.addEventListener('beforeunload', flush);
+    return () => { window.removeEventListener('beforeunload', flush); flush(); };
+  }, [writeNow]);
+
+  // Every change: update screen, keep a browser backup, save to the database shortly after typing stops
   const save = (emps, aid) => {
     setEmployees(emps);
     setActiveId(aid);
-    localStorage.setItem(storageKey, JSON.stringify({ employees: emps, activeId: aid }));
-    setStatusMsg('Saved ✓');
-    setTimeout(() => setStatusMsg(''), 2000);
+    try { localStorage.setItem(storageKey, JSON.stringify({ employees: emps, activeId: aid })); } catch (e) {}
+    pending.current = emps;
+    setSaveState('saving');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => writeNow(emps), 700);
   };
 
   const addEmployee = () => {
@@ -105,36 +159,39 @@ export default function TrainingMatrix({ agency, onBack }) {
     if (!name?.trim()) return;
     const role = prompt('Job role (e.g. Care Worker):') || '';
     const id = uid();
-    const courses = TEMPLATE_COURSES.map(([name, validityMonths]) => ({ id: uid(), name, validityMonths, trainingDate: '', nextDue: '', competencyDate: '', employeeSignature: '', managerSignature: '' }));
-    const updated = [...employees, { id, name: name.trim(), role, courses }];
-    save(updated, id);
+    const courses = TEMPLATE_COURSES.map(([cname, validityMonths]) => ({ id: uid(), name: cname, validityMonths, trainingDate: '', nextDue: '', competencyDate: '', employeeSignature: '', managerSignature: '' }));
+    save([...employees, { id, name: name.trim(), role, courses }], id);
   };
 
   const removeEmployee = (id) => {
-    if (!window.confirm('Remove this staff member?')) return;
+    if (!window.confirm('Remove this staff member and all their training records?')) return;
     const updated = employees.filter(e => e.id !== id);
     save(updated, updated.length ? updated[0].id : null);
   };
 
   const addCourse = () => {
-    const emp = employees.find(e => e.id === activeId);
-    if (!emp) { alert('Select a staff member first.'); return; }
+    if (!employees.find(e => e.id === activeId)) { alert('Select a staff member first.'); return; }
     const name = prompt('Course name:');
     if (!name?.trim()) return;
-    const months = parseInt(prompt('Renewal period (months):', '24')) || 24;
+    const months = parseInt(prompt('Renewal period (months):', '24'), 10) || 24;
     const course = { id: uid(), name: name.trim(), validityMonths: months, trainingDate: '', nextDue: '', competencyDate: '', employeeSignature: '', managerSignature: '' };
-    const updated = employees.map(e => e.id === activeId ? { ...e, courses: [...e.courses, course] } : e);
-    save(updated, activeId);
+    save(employees.map(e => e.id === activeId ? { ...e, courses: [...e.courses, course] } : e), activeId);
   };
 
   const removeCourse = (courseId) => {
-    const updated = employees.map(e => e.id === activeId ? { ...e, courses: e.courses.filter(c => c.id !== courseId) } : e);
-    save(updated, activeId);
+    if (!window.confirm('Remove this course from the matrix?')) return;
+    save(employees.map(e => e.id === activeId ? { ...e, courses: e.courses.filter(c => c.id !== courseId) } : e), activeId);
   };
 
   const updateField = (courseId, field, value) => {
     const updated = employees.map(e => e.id === activeId ? {
-      ...e, courses: e.courses.map(c => c.id === courseId ? { ...c, [field]: value } : c)
+      ...e, courses: e.courses.map(c => {
+        if (c.id !== courseId) return c;
+        const next = { ...c, [field]: value };
+        // Filling in the training date works out the next due date automatically (still editable)
+        if (field === 'trainingDate' && value && c.validityMonths) next.nextDue = addMonths(value, c.validityMonths);
+        return next;
+      })
     } : e);
     save(updated, activeId);
   };
@@ -144,69 +201,90 @@ export default function TrainingMatrix({ agency, onBack }) {
     if (!emp) return;
     const rows = [['Course', 'Training Date', 'Next Due', 'Competency Date', 'Status', 'Employee Sig', 'Manager Sig']];
     emp.courses.forEach(c => rows.push([c.name, c.trainingDate, c.nextDue, c.competencyDate, STATUS_LABEL[computeStatus(c)], c.employeeSignature, c.managerSignature]));
-    const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+    const csv = rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = `${emp.name.replace(/ /g,'_')}_training_matrix.csv`;
+    a.download = `${emp.name.replace(/ /g, '_')}_training_matrix.csv`;
     a.click();
   };
 
-  const employeeSummary = (emp) => {
-    const expired = emp.courses.filter(c => computeStatus(c) === 'expired').length;
-    const expiring = emp.courses.filter(c => computeStatus(c) === 'expiring').length;
-    const valid = emp.courses.filter(c => computeStatus(c) === 'valid').length;
-    return { expired, expiring, valid };
-  };
+  const summary = (emp) => ({
+    expired: emp.courses.filter(c => computeStatus(c) === 'expired').length,
+    expiring: emp.courses.filter(c => computeStatus(c) === 'expiring').length,
+    valid: emp.courses.filter(c => computeStatus(c) === 'valid').length,
+  });
 
   const activeEmp = employees.find(e => e.id === activeId);
+  const saveLabel = { idle: '', saving: 'Saving…', saved: '✓ Saved to your account', error: "⚠️ Couldn't save — check your connection" }[saveState];
 
   return (
-    <div style={s.wrap}>
-      <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <div className="qkx" style={s.wrap}>
+      <QkGlobal />
+      <div style={s.header}>
+        <Logo dark size={34} />
+        <button style={s.btnHeader} onClick={onBack}>← Back to dashboard</button>
+      </div>
 
-      <div style={s.topBar}>
-        <div style={s.brand}>
-          <div style={s.stamp}>✓</div>
+      <div style={{ background: QK.ink, color: '#fff', padding: '22px 28px 30px' }}>
+        <div style={{ maxWidth: 1400, margin: '0 auto', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <div>
-            <div style={s.h1}>Training Matrix</div>
-            <div style={s.sub}>Staff Training & Induction Tracker · {agency?.agencyName}</div>
+            <h1 className="qk-h qk-in" style={{ fontSize: 'clamp(30px,4.5vw,48px)', lineHeight: 1, margin: '0 0 6px' }}>Training matrix</h1>
+            <div style={{ color: 'rgba(255,255,255,.6)', fontSize: 15 }}>Staff training & induction tracker · {agency?.agencyName}</div>
           </div>
-        </div>
-        <div style={s.toolbar}>
-          <button style={s.btn} onClick={addCourse}>+ Course</button>
-          <button style={s.btn} onClick={exportCSV}>Export CSV</button>
-          <button style={{ ...s.btn, color: '#c24242' }} onClick={() => { if (window.confirm('Erase all staff and matrices?')) save([], null); }}>Reset</button>
-          <button style={s.btnBack} onClick={onBack}>← Back to Dashboard</button>
+          <div style={{ fontSize: 13, fontWeight: 700, color: saveState === 'error' ? '#FFB4B4' : 'rgba(255,255,255,.65)', minHeight: 18 }}>
+            {saveState === 'saving' && <span className="qk-spin" style={{ width: 12, height: 12, borderWidth: 2, marginRight: 8 }} />}{saveLabel}
+          </div>
         </div>
       </div>
 
+      {notice && (
+        <div className="qk-in" style={{ maxWidth: 1352, margin: '20px auto 0', padding: '0 24px' }}>
+          <div style={{ background: '#EAF7EF', border: '1px solid #CDEBD8', color: '#17663A', borderRadius: 14, padding: '12px 16px', fontWeight: 700, fontSize: 14, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <span>✓ {notice}</span>
+            <button onClick={() => setNotice('')} style={{ background: 'none', border: 'none', color: '#17663A', cursor: 'pointer', fontWeight: 800 }}>✕</button>
+          </div>
+        </div>
+      )}
+      {saveState === 'error' && (
+        <div style={{ maxWidth: 1352, margin: '20px auto 0', padding: '0 24px' }}>
+          <div style={{ background: '#FDF0F0', border: '1px solid #F3D3D3', color: '#A12C2C', borderRadius: 14, padding: '12px 16px', fontWeight: 700, fontSize: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <span>Your latest changes haven't been saved to your account yet. A copy is kept in this browser.</span>
+            <button onClick={() => writeNow(employees)} style={{ ...s.btn, borderColor: '#F3D3D3' }}>Try again</button>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: 80, color: QK.muted, fontWeight: 700 }}><span className="qk-spin" style={{ color: QK.purple, marginRight: 10 }} />Loading training records…</div>
+      ) : (
       <div style={s.layout}>
-        {/* Sidebar */}
+        {/* Staff list */}
         <div style={s.sidebar}>
-          <div style={s.sidebarHead}>
+          <div style={s.sideHead}>
             <span>Staff ({employees.length})</span>
-            <button style={{ ...s.btn, padding: '4px 9px', fontSize: 11 }} onClick={addEmployee}>+ Add</button>
+            <button style={{ ...s.btnDark, padding: '7px 12px' }} onClick={addEmployee}>+ Add</button>
           </div>
           {employees.length === 0 ? (
-            <div style={{ padding: '20px 14px', color: '#8b95a5', fontSize: 12, fontFamily: 'monospace' }}>No staff yet. Click "+ Add".</div>
+            <div style={{ padding: '24px 16px', color: QK.muted, fontSize: 14 }}>No staff yet. Click "+ Add" to start a training record.</div>
           ) : (
-            <ul style={s.staffList}>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 8, maxHeight: '65vh', overflowY: 'auto' }}>
               {employees.map(emp => {
-                const sm = employeeSummary(emp);
-                const isActive = emp.id === activeId;
+                const sm = summary(emp);
+                const on = emp.id === activeId;
                 return (
-                  <li key={emp.id}
-                    onClick={() => setActiveId(emp.id)}
-                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', borderRadius: 6, cursor: 'pointer', marginBottom: 2, background: isActive ? 'rgba(76,154,106,0.14)' : 'transparent' }}>
-                    <div>
-                      <div style={{ fontWeight: 500, fontSize: 13 }}>{emp.name}</div>
-                      {emp.role && <div style={{ fontSize: 11, color: '#8b95a5' }}>{emp.role}</div>}
-                      <div style={{ fontFamily: 'monospace', fontSize: 10, color: '#8b95a5', marginTop: 2 }}>
-                        {sm.expired ? `${sm.expired} overdue · ` : ''}{sm.expiring ? `${sm.expiring} due soon · ` : ''}{sm.valid} valid
+                  <li key={emp.id} onClick={() => setActiveId(emp.id)}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 12, cursor: 'pointer', marginBottom: 4, background: on ? QK.ink : 'transparent', color: on ? '#fff' : QK.ink, transition: 'background .15s' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 800, fontSize: 14 }}>{emp.name}</div>
+                      {emp.role && <div style={{ fontSize: 12, opacity: .65 }}>{emp.role}</div>}
+                      <div style={{ display: 'flex', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
+                        {sm.expired > 0 && <span style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 99, background: '#FDF0F0', color: '#A12C2C' }}>{sm.expired} overdue</span>}
+                        {sm.expiring > 0 && <span style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 99, background: '#FFF6E5', color: '#8A5A00' }}>{sm.expiring} due soon</span>}
+                        <span style={{ fontSize: 11, fontWeight: 700, opacity: .65 }}>{sm.valid} valid</span>
                       </div>
                     </div>
-                    <button onClick={e => { e.stopPropagation(); removeEmployee(emp.id); }}
-                      style={{ background: 'none', border: 'none', color: '#8b95a5', cursor: 'pointer', fontSize: 14, padding: '0 4px' }}>✕</button>
+                    <button onClick={e => { e.stopPropagation(); removeEmployee(emp.id); }} title="Remove"
+                      style={{ background: 'none', border: 'none', color: 'inherit', opacity: .5, cursor: 'pointer', fontSize: 14, padding: '0 4px' }}>✕</button>
                   </li>
                 );
               })}
@@ -214,70 +292,72 @@ export default function TrainingMatrix({ agency, onBack }) {
           )}
         </div>
 
-        {/* Main */}
+        {/* Matrix */}
         <div style={s.main}>
           {!activeEmp ? (
-            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#8b95a5', fontFamily: 'monospace', fontSize: 13 }}>
-              Select or add a staff member to view their training matrix.
-            </div>
-          ) : activeEmp.courses.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#8b95a5', fontFamily: 'monospace', fontSize: 13 }}>
-              No courses yet for {activeEmp.name}. Click "+ Course" to add one.
+            <div style={{ ...s.card, textAlign: 'center', padding: '60px 20px', color: QK.muted }}>
+              <div style={{ fontSize: 40, marginBottom: 10 }}>🎓</div>
+              <div className="qk-h" style={{ fontSize: 22, color: QK.ink, marginBottom: 6 }}>Select or add a staff member</div>
+              Each person gets the full Care Certificate course list to fill in.
             </div>
           ) : (
             <>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4, flexWrap: 'wrap', gap: 8 }}>
-                <div style={{ fontFamily: "'Source Serif 4', serif", fontSize: 20 }}>{activeEmp.name} {activeEmp.role && <span style={{ color: '#8b95a5', fontSize: 13, marginLeft: 8 }}>{activeEmp.role}</span>}</div>
-              </div>
-              <div style={{ fontFamily: 'monospace', fontSize: 11, color: '#8b95a5', marginBottom: 10 }}>{activeEmp.courses.length} course(s)</div>
-
-              {/* Legend */}
-              <div style={{ display: 'flex', gap: 18, marginBottom: 12, fontFamily: 'monospace', fontSize: 11, color: '#8b95a5', flexWrap: 'wrap' }}>
-                {['valid','expiring','expired','none'].map(st => (
-                  <div key={st} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: STATUS_COLOR[st].border }} />
-                    {STATUS_LABEL[st]}
-                  </div>
-                ))}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <div className="qk-h" style={{ fontSize: 28, lineHeight: 1.1 }}>{activeEmp.name}</div>
+                  <div style={{ color: QK.muted, fontSize: 13, marginTop: 2 }}>{activeEmp.role ? `${activeEmp.role} · ` : ''}{activeEmp.courses.length} course{activeEmp.courses.length === 1 ? '' : 's'}</div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button style={s.btn} onClick={addCourse}>+ Course</button>
+                  <button style={s.btn} onClick={exportCSV}>⬇ Export CSV</button>
+                </div>
               </div>
 
-              <div style={s.matrixWrap}>
-                <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                  <thead>
-                    <tr>
-                      {['Course Name','Date of Training','Next Update Due','Competency Achieved','Status','Employee Signature','Manager Signature'].map(h => (
-                        <th key={h} style={h === 'Course Name' ? { ...s.th, position: 'sticky', left: 0, top: 0, zIndex: 3, minWidth: 220 } : s.th}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {activeEmp.courses.map((course, i) => {
-                      const status = computeStatus(course);
-                      return (
-                        <tr key={course.id} style={{ background: i % 2 === 1 ? '#182028' : 'transparent' }}>
-                          <td style={{ ...s.td, position: 'sticky', left: 0, background: i % 2 === 1 ? '#182028' : '#1a212c', fontWeight: 500, zIndex: 1, minWidth: 220 }}>
-                            <button onClick={() => removeCourse(course.id)} style={{ float: 'right', background: 'none', border: 'none', color: '#8b95a5', cursor: 'pointer', marginLeft: 8, fontSize: 13 }}>✕</button>
-                            {course.name}
-                            <div style={{ fontSize: 10, color: '#8b95a5', marginTop: 2 }}>renews every {course.validityMonths} mo</div>
-                          </td>
-                          <td style={s.td}><input type="date" style={s.input} value={course.trainingDate || ''} onChange={e => updateField(course.id, 'trainingDate', e.target.value)} /></td>
-                          <td style={s.td}><input type="date" style={s.input} value={course.nextDue || ''} onChange={e => updateField(course.id, 'nextDue', e.target.value)} /></td>
-                          <td style={s.td}><input type="date" style={s.input} value={course.competencyDate || ''} onChange={e => updateField(course.id, 'competencyDate', e.target.value)} /></td>
-                          <td style={s.td}><StatusChip status={status} /></td>
-                          <td style={s.td}><input type="text" style={{ ...s.input, minWidth: 130 }} placeholder="Type to sign" value={course.employeeSignature || ''} onChange={e => updateField(course.id, 'employeeSignature', e.target.value)} /></td>
-                          <td style={s.td}><input type="text" style={{ ...s.input, minWidth: 130 }} placeholder="Type to sign" value={course.managerSignature || ''} onChange={e => updateField(course.id, 'managerSignature', e.target.value)} /></td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              {activeEmp.courses.length === 0 ? (
+                <div style={{ ...s.card, textAlign: 'center', padding: '50px 20px', color: QK.muted }}>No courses yet. Click "+ Course" to add one.</div>
+              ) : (
+                <div style={{ ...s.card, overflowX: 'auto', maxHeight: '68vh', overflowY: 'auto' }}>
+                  <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                    <thead>
+                      <tr>
+                        {['Course', 'Date of training', 'Next due', 'Competency achieved', 'Status', 'Employee signature', 'Manager signature'].map(h => (
+                          <th key={h} style={h === 'Course' ? { ...s.th, left: 0, zIndex: 3, minWidth: 240 } : s.th}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activeEmp.courses.map(course => {
+                        const status = computeStatus(course);
+                        return (
+                          <tr key={course.id}>
+                            <td style={{ ...s.td, position: 'sticky', left: 0, background: '#fff', zIndex: 1, minWidth: 240 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                                <div>
+                                  <div style={{ fontWeight: 700, fontSize: 13, lineHeight: 1.35 }}>{course.name}</div>
+                                  <div style={{ fontSize: 11, color: QK.muted, marginTop: 2 }}>Renews every {course.validityMonths} months</div>
+                                </div>
+                                <button onClick={() => removeCourse(course.id)} title="Remove course" style={{ background: 'none', border: 'none', color: QK.muted, cursor: 'pointer', fontSize: 13, alignSelf: 'flex-start' }}>✕</button>
+                              </div>
+                            </td>
+                            <td style={s.td}><input type="date" style={s.input} value={course.trainingDate || ''} onChange={e => updateField(course.id, 'trainingDate', e.target.value)} /></td>
+                            <td style={s.td}><input type="date" style={s.input} value={course.nextDue || ''} onChange={e => updateField(course.id, 'nextDue', e.target.value)} /></td>
+                            <td style={s.td}><input type="date" style={s.input} value={course.competencyDate || ''} onChange={e => updateField(course.id, 'competencyDate', e.target.value)} /></td>
+                            <td style={s.td}><StatusChip status={status} /></td>
+                            <td style={s.td}><input type="text" style={s.input} placeholder="Type to sign" value={course.employeeSignature || ''} onChange={e => updateField(course.id, 'employeeSignature', e.target.value)} /></td>
+                            <td style={s.td}><input type="text" style={s.input} placeholder="Type to sign" value={course.managerSignature || ''} onChange={e => updateField(course.id, 'managerSignature', e.target.value)} /></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <div style={{ fontSize: 12, color: QK.muted, marginTop: 12 }}>Tip: enter the training date and the next due date fills itself in. Overdue and due-soon courses also appear in your Expiries tab and reminder emails.</div>
             </>
           )}
-
-          {statusMsg && <div style={{ fontFamily: 'monospace', fontSize: 11, color: '#8b95a5', marginTop: 12 }}>{statusMsg}</div>}
         </div>
       </div>
+      )}
     </div>
   );
 }

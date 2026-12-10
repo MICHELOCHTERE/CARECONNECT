@@ -4,7 +4,7 @@ import { db } from "./firebase";
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, orderBy, query, where } from "firebase/firestore";
 import ReferencesPanel from "./ReferencesPanel";
 import { QK, QkGlobal, Logo, CountUp } from "./qkTheme";
-import ExpiryPanel, { useExpiryCount } from "./ExpiryPanel";
+import ExpiryPanel, { useExpiryCount, useLiveTraining } from "./ExpiryPanel";
 
 function normalize(d) {
   if (d.firstName) return d; // old flat format — pass through unchanged
@@ -1045,7 +1045,8 @@ export default function AgencyDashboard({ agency, onLogout }) {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("applications");
   const [toast, setToast] = useState(null);
-  const expiryCount = useExpiryCount(applications);
+  const training = useLiveTraining(agency);
+  const expiryCount = useExpiryCount(applications, training);
 
   const applyLink = `quikcare.co.uk/apply/${agency.slug}`;
 
@@ -1168,7 +1169,7 @@ export default function AgencyDashboard({ agency, onLogout }) {
 
       {activeTab === "references" && <div className="qk-in"><ReferencesPanel agency={agency} applications={applications} /></div>}
       {activeTab === "compliance" && <div className="qk-in"><CompliancePanel agency={agency} applications={applications} /></div>}
-      {activeTab === "expiries" && <div className="qk-in"><ExpiryPanel agency={agency} applications={applications} onOpenApplicant={(app) => { setActiveTab("applications"); setSelected(app); }} /></div>}
+      {activeTab === "expiries" && <div className="qk-in"><ExpiryPanel agency={agency} applications={applications} training={training} onOpenApplicant={(app) => { setActiveTab("applications"); setSelected(app); }} /></div>}
 
       {activeTab === "applications" && <>
       {error && (

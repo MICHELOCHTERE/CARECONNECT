@@ -9,6 +9,7 @@ import LandingPage from './LandingPage';
 import Demo from './Demo';
 import DBSForm from './DBSForm';
 import ReferenceForm from './ReferenceForm';
+import TrainingMatrix from './TrainingMatrix';
 import { auth, db } from './firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -135,6 +136,16 @@ function Router() {
         go('/agency/register');
       }
     }} onBack={() => go('/')} onRegister={() => go('/agency/register')} />;
+  }
+
+  // Agency training matrix
+  if (path === '/training') {
+    if (!user) { go('/agency/login'); return null; }
+    if (agencyLoading || !agencyProfile) {
+      if (authChecked && !agencyLoading && !agencyProfile) { go('/agency/dashboard'); return null; }
+      return <LoadingScreen />;
+    }
+    return <TrainingMatrix agency={agencyProfile} onBack={() => go('/agency/dashboard')} />;
   }
 
   // Agency dashboard

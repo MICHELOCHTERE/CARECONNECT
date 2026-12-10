@@ -1,6 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { db, auth } from "./firebase";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc, onSnapshot } from "firebase/firestore";
 import { QK, CountUp } from "./qkTheme";
 import { collectExpiries, trainingItems, bucket, describe, WINDOW_DAYS, DBS_RENEW_YEARS } from "./expiry";
 
@@ -17,15 +17,31 @@ function formatDate(iso) {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-/* Count of items that need action now (expired or due within 30 days) — used for the tab badge */
-export function useExpiryCount(applications) {
+/* Live training matrix from the agency's document (falls back to an old browser-only copy) */
+export function useLiveTraining(agency) {
+  const [matrix, setMatrix] = useState(agency.trainingMatrix);
+  const agencyUid = agency.uid || (auth && auth.currentUser && auth.currentUser.uid);
+  useEffect(() => {
+    if (!agencyUid) return undefined;
+    return onSnapshot(doc(db, "agencies", agencyUid), snap => {
+      if (snap.exists()) setMatrix(snap.data().trainingMatrix);
+    }, err => console.error("Training matrix listener:", err));
+  }, [agencyUid]);
   return useMemo(() => {
-    const approved = applications.filter(a => a.status === "approved");
-    return collectExpiries(approved).filter(i => i.days <= 30).length;
-  }, [applications]);
+    if (matrix && Array.isArray(matrix.employees)) return trainingItems(matrix);
+    try { return trainingItems(localStorage.getItem(`training-matrix-${agency.slug || "default"}`)); } catch (e) { return []; }
+  }, [matrix, agency.slug]);
 }
 
-export default function ExpiryPanel({ agency, applications, onOpenApplicant }) {
+/* Count of items that need action now (expired or due within 30 days) — used for the tab badge */
+export function useExpiryCount(applications, training = []) {
+  return useMemo(() => {
+    const approved = applications.filter(a => a.status === "approved");
+    return collectExpiries(approved).filter(i => i.days <= 30).length + training.filter(i => i.days <= 30).length;
+  }, [applications, training]);
+}
+
+export default function ExpiryPanel({ agency, applications, training = [], onOpenApplicant }) {
   const [filter, setFilter] = useState("action");
   const [editing, setEditing] = useState(null);
   const [newDate, setNewDate] = useState("");
@@ -35,9 +51,6 @@ export default function ExpiryPanel({ agency, applications, onOpenApplicant }) {
 
   const approved = useMemo(() => applications.filter(a => a.status === "approved"), [applications]);
   const items = useMemo(() => collectExpiries(approved), [approved]);
-  const training = useMemo(() => {
-    try { return trainingItems(localStorage.getItem(`training-matrix-${agency.slug || "default"}`)); } catch (e) { return []; }
-  }, [agency.slug]);
   const all = useMemo(() => [...items, ...training].sort((a, b) => a.days - b.days), [items, training]);
 
   const counts = {
@@ -194,7 +207,7 @@ export default function ExpiryPanel({ agency, applications, onOpenApplicant }) {
 
       <div style={{ marginTop: 16, fontSize: 13, color: QK.muted, lineHeight: 1.6 }}>
         Only approved carers are included. DBS certificates don't legally expire — carers not on the DBS Update Service are flagged for renewal {DBS_RENEW_YEARS} years after issue.
-        {training.length > 0 && " Training dates come from the Training Matrix saved in this browser and aren't included in email reminders."}
+        {" "}Training dates come from your Training Matrix.
       </div>
     </div>
   );

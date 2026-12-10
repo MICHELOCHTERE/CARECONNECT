@@ -1,8 +1,9 @@
 // Daily expiry reminder emails for agencies.
 // Runs every morning via the cron in vercel.json. For each agency it finds approved
-// carers whose visa, first aid or DBS renewal is within 60 days (or already expired)
+// carers whose visa, first aid or DBS renewal — or any Training Matrix course — is within 60 days (or already expired)
 // and sends ONE summary email. Each reminder is sent once per threshold
-// (60, 30, 7 days and on/after the day) — tracked in `expiryAlertsSent` on the application.
+// (60, 30, 7 days and on/after the day) — tracked in `expiryAlertsSent` on the application
+// (or on the agency document for training courses).
 //
 // Required env vars on Vercel: CRON_SECRET, RESEND_API_KEY, FIREBASE_PROJECT_ID,
 // FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY.
@@ -11,7 +12,7 @@
 import { Resend } from "resend";
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-import { itemsForApplication, thresholdFor, describe, WINDOW_DAYS } from "./_expiry.js";
+import { itemsForApplication, trainingItems, thresholdFor, describe, WINDOW_DAYS } from "./_expiry.js";
 
 const FROM_EMAIL = "hello@quikcare.co.uk";
 
@@ -63,7 +64,7 @@ function emailHtml(agencyName, items) {
         <a href="https://quikcare.co.uk/agency/dashboard" style="display:inline-block;padding:14px 28px;background:#6C3FC5;border-radius:12px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Review in your dashboard →</a>
       </div>
       <p style="font-size:12px;color:#6B6385;line-height:1.6;margin:0;border-top:1px solid #E8E0F5;padding-top:16px;">
-        You'll get a reminder 60, 30 and 7 days before each date, and once on the day. Once a document is renewed, click "Mark renewed" in the Expiries tab and the reminders stop.
+        You'll get a reminder 60, 30 and 7 days before each date, and once on the day. Once a document is renewed, click "Mark renewed" in the Expiries tab (or update the date in your Training Matrix) and the reminders stop.
         You can turn these emails off in the Expiries tab.<br/>Quikcare Ltd · Company No. 17206901
       </p>
     </div>
@@ -114,6 +115,18 @@ export default async function handler(req, res) {
           });
       });
 
+      // Training Matrix courses (saved on the agency document)
+      const agencySent = agency.expiryAlertsSent || {};
+      const agencyMarks = [];
+      trainingItems(agency.trainingMatrix || {}, { now }).forEach(i => {
+        const t = thresholdFor(i.days);
+        if (t === null) return;
+        const sentKey = `${i.key.replace(/[^a-zA-Z0-9]/g, "_")}_${i.date.replace(/-/g, "")}_${t}`;
+        if (agencySent[sentKey]) return;
+        toSend.push(i);
+        agencyMarks.push(sentKey);
+      });
+
       if (toSend.length === 0) continue;
       toSend.sort((a, b) => a.days - b.days);
 
@@ -134,6 +147,9 @@ export default async function handler(req, res) {
       const batch = db.batch();
       const stamp = new Date().toISOString();
       marks.forEach(([ref, key]) => batch.set(ref, { expiryAlertsSent: { [key]: stamp } }, { merge: true }));
+      if (agencyMarks.length) {
+        batch.set(agencyDoc.ref, { expiryAlertsSent: Object.fromEntries(agencyMarks.map(k => [k, stamp])) }, { merge: true });
+      }
       await batch.commit();
 
       summary.emailsSent++;
