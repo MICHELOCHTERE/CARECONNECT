@@ -80,6 +80,93 @@ function StatusChip({ status }) {
   );
 }
 
+const esc = (v) => String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ukDate = (iso) => {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return y && m && d ? `${d}/${m}/${y}` : esc(iso);
+};
+
+// Opens a print-ready page (A4 landscape) — the browser's "Save as PDF" turns it into a PDF.
+function printTrainingPDF(staff, agencyName) {
+  const PDF_COLORS = { valid: ['#EAF7EF', '#17663A'], expiring: ['#FFF6E5', '#8A5A00'], expired: ['#FDF0F0', '#A12C2C'], none: ['#F4F2F8', '#6B6385'] };
+  const generated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const pages = staff.map(emp => {
+    const counts = { valid: 0, expiring: 0, expired: 0, none: 0 };
+    emp.courses.forEach(c => { counts[computeStatus(c)]++; });
+    const rows = emp.courses.map(c => {
+      const st = computeStatus(c);
+      const [bg, fg] = PDF_COLORS[st];
+      return `<tr>
+        <td class="course">${esc(c.name)}<div class="sub">Renews every ${esc(c.validityMonths)} months</div></td>
+        <td>${ukDate(c.trainingDate)}</td>
+        <td>${ukDate(c.nextDue)}</td>
+        <td>${ukDate(c.competencyDate)}</td>
+        <td><span class="pill" style="background:${bg};color:${fg}">${STATUS_LABEL[st]}</span></td>
+        <td class="sig">${esc(c.employeeSignature) || '&nbsp;'}</td>
+        <td class="sig">${esc(c.managerSignature) || '&nbsp;'}</td>
+      </tr>`;
+    }).join('');
+    return `<section class="page">
+      <header>
+        <div>
+          <div class="brand">${esc(agencyName)}</div>
+          <h1>Training record — ${esc(emp.name)}</h1>
+          <div class="meta">${emp.role ? esc(emp.role) + ' · ' : ''}${emp.courses.length} courses · Generated ${generated}</div>
+        </div>
+        <div class="summary">
+          <div><b>${counts.valid}</b>Valid</div>
+          <div><b>${counts.expiring}</b>Due soon</div>
+          <div><b>${counts.expired}</b>Overdue</div>
+          <div><b>${counts.none}</b>No record</div>
+        </div>
+      </header>
+      ${emp.courses.length ? `<table>
+        <thead><tr><th>Course</th><th>Date of training</th><th>Next due</th><th>Competency achieved</th><th>Status</th><th>Employee signature</th><th>Manager signature</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>` : '<p class="empty">No courses recorded.</p>'}
+      <footer>
+        <div class="line">Reviewed by (manager): ______________________________</div>
+        <div class="line">Date: ____________________</div>
+        <div class="by">Produced with Quikcare · quikcare.co.uk</div>
+      </footer>
+    </section>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Training matrix — ${esc(agencyName)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #0E0820; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page { page-break-after: always; }
+    .page:last-child { page-break-after: auto; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 3px solid #0E0820; padding-bottom: 10px; margin-bottom: 12px; }
+    .brand { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #6C3FC5; }
+    h1 { font-size: 22px; margin: 4px 0 2px; }
+    .meta { font-size: 11px; color: #6B6385; }
+    .summary { display: flex; gap: 8px; }
+    .summary div { border: 1px solid #E8E0F5; border-radius: 8px; padding: 6px 10px; font-size: 10px; color: #6B6385; text-align: center; min-width: 64px; }
+    .summary b { display: block; font-size: 18px; color: #0E0820; }
+    table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+    th { text-align: left; background: #F4F2F8; color: #6B6385; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; padding: 6px; border-bottom: 2px solid #E8E0F5; }
+    td { padding: 6px; border-bottom: 1px solid #E8E0F5; vertical-align: top; }
+    tr { page-break-inside: avoid; }
+    td.course { font-weight: 700; width: 28%; }
+    .sub { font-weight: 400; font-size: 9px; color: #6B6385; margin-top: 2px; }
+    td.sig { font-style: italic; width: 13%; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-weight: 700; font-size: 9.5px; white-space: nowrap; }
+    .empty { color: #6B6385; }
+    footer { display: flex; gap: 40px; align-items: flex-end; margin-top: 18px; font-size: 11px; }
+    footer .by { margin-left: auto; color: #A39DB5; font-size: 9px; }
+  </style></head><body>${pages}</body></html>`;
+
+  const win = window.open('', '_blank');
+  if (!win) { alert('Please allow pop-ups for quikcare.co.uk to download the PDF.'); return; }
+  win.document.write(html);
+  win.document.close();
+  setTimeout(() => { win.focus(); win.print(); }, 500);
+}
+
 export default function TrainingMatrix({ agency, onBack }) {
   const [employees, setEmployees] = useState([]);
   const [activeId, setActiveId] = useState(null);
@@ -276,6 +363,11 @@ export default function TrainingMatrix({ agency, onBack }) {
             <span>Staff ({employees.length})</span>
             <button style={{ ...s.btnDark, padding: '7px 12px' }} onClick={addEmployee}>+ Add</button>
           </div>
+          {employees.length > 0 && (
+            <div style={{ padding: '10px 10px 0' }}>
+              <button style={{ ...s.btn, width: '100%' }} onClick={() => printTrainingPDF(employees, agency?.agencyName || '')}>⬇ PDF — all staff</button>
+            </div>
+          )}
           {employees.length === 0 ? (
             <div style={{ padding: '24px 16px', color: QK.muted, fontSize: 14 }}>No staff yet. Click "+ Add" to start a training record.</div>
           ) : (
@@ -322,6 +414,7 @@ export default function TrainingMatrix({ agency, onBack }) {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button style={s.btn} onClick={addCourse}>+ Course</button>
                   <button style={s.btn} onClick={exportCSV}>⬇ Export CSV</button>
+                  <button style={s.btnDark} onClick={() => printTrainingPDF([activeEmp], agency?.agencyName || '')}>⬇ PDF</button>
                 </div>
               </div>
 
